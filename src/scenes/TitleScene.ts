@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { version } from '../../package.json';
 import { GameState } from '../systems/GameState';
 import { backdrop, createMenu, label, MenuItem } from './menu';
 
@@ -44,6 +45,9 @@ export class TitleScene extends Phaser.Scene {
       8,
       '#e9ecef',
     );
+
+    const build = import.meta.env.VITE_BUILD_NUMBER;
+    label(this, 950, 530, `v${version} ${build ? `build ${build}` : 'dev'}`, 8, '#adb5bd').setOrigin(1, 1);
   }
 
   private go(scene: string): void {
