@@ -186,6 +186,16 @@ function drawReindeer(g: Painter, frame: number): void {
   p(17, 0, 1, 2, '#d8c08a');
   p(14, 0, 1, 1, '#d8c08a');
   p(18, 0, 1, 1, '#d8c08a');
+  if (frame >= 2) {
+    // flying: legs tucked back and forward
+    const o = frame === 3 ? 1 : 0;
+    p(2, 10 + o, 4, 1, fur);
+    p(3, 11, 3, 1, fur);
+    p(15, 10 - o, 4, 1, fur);
+    p(14, 11, 3, 1, fur);
+    p(1, 12 - o, 1, 1, '#ffd43b');
+    return;
+  }
   const o = frame ? 1 : -1;
   p(5 + o, 10, 1, 4, fur);
   p(7 - o, 10, 1, 4, fur);
@@ -193,7 +203,7 @@ function drawReindeer(g: Painter, frame: number): void {
   p(15 - o, 10, 1, 4, fur);
 }
 
-type BeaconFrame = 'idle' | 'run0' | 'run1' | 'windup' | 'beam' | 'rear';
+type BeaconFrame = 'idle' | 'run0' | 'run1' | 'windup' | 'beam' | 'rear' | 'fly0' | 'fly1';
 function drawBeacon(g: Painter, frame: BeaconFrame): void {
   const { p } = g;
   const fur = '#7a4a24';
@@ -216,7 +226,20 @@ function drawBeacon(g: Painter, frame: BeaconFrame): void {
       p(x + offs[i], 38 + dy, 3, 2, '#222222');
     });
   };
-  if (frame === 'run0') legs([-2, 2, -2, 2]);
+  if (frame === 'fly0' || frame === 'fly1') {
+    // legs stretched fore and aft, like a flying reindeer
+    const o = frame === 'fly1' ? 1 : 0;
+    p(1, 28 + o, 10, 3, fur);
+    p(0, 28 + o, 2, 3, '#222222');
+    p(4, 31 - o, 8, 3, fur);
+    p(2, 31 - o, 2, 3, '#222222');
+    p(33, 26 - o, 10, 3, fur);
+    p(43, 26 - o, 2, 3, '#222222');
+    p(31, 29 + o, 9, 3, fur);
+    p(40, 29 + o, 2, 3, '#222222');
+    p(3 + o * 2, 36, 1, 1, '#ffd43b');
+    p(7 - o * 2, 38, 1, 1, '#fff3bf');
+  } else if (frame === 'run0') legs([-2, 2, -2, 2]);
   else if (frame === 'run1') legs([2, -2, 2, -2]);
   else legs([0, 0, 0, 0]);
   // neck/head
@@ -257,7 +280,9 @@ export function generateCharacters(scene: Phaser.Scene): void {
   }
   makeTex(scene, 'deer_0', 20, 14, (g) => drawReindeer(g, 0));
   makeTex(scene, 'deer_1', 20, 14, (g) => drawReindeer(g, 1));
-  for (const f of ['idle', 'run0', 'run1', 'windup', 'beam', 'rear'] as const) {
+  makeTex(scene, 'deer_f0', 20, 14, (g) => drawReindeer(g, 2));
+  makeTex(scene, 'deer_f1', 20, 14, (g) => drawReindeer(g, 3));
+  for (const f of ['idle', 'run0', 'run1', 'windup', 'beam', 'rear', 'fly0', 'fly1'] as const) {
     makeTex(scene, `beacon_${f}`, 48, 40, (g) => drawBeacon(g, f));
   }
 }
@@ -278,4 +303,6 @@ export function createAnimations(scene: Phaser.Scene): void {
   }
   a.create({ key: 'deer_run', frames: [{ key: 'deer_0' }, { key: 'deer_1' }], frameRate: 10, repeat: -1 });
   a.create({ key: 'beacon_run', frames: [{ key: 'beacon_run0' }, { key: 'beacon_run1' }], frameRate: 10, repeat: -1 });
+  a.create({ key: 'deer_fly', frames: [{ key: 'deer_f0' }, { key: 'deer_f1' }], frameRate: 6, repeat: -1 });
+  a.create({ key: 'beacon_fly', frames: [{ key: 'beacon_fly0' }, { key: 'beacon_fly1' }], frameRate: 5, repeat: -1 });
 }

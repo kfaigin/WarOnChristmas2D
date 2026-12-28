@@ -5,8 +5,10 @@ import { burst } from '../systems/effects';
 import { sfx } from '../systems/sfx';
 import type { GameScene } from '../scenes/GameScene';
 
-type BossState = 'dormant' | 'idle' | 'windupCharge' | 'charge' | 'stunned' | 'windupBeam' | 'beam' | 'call' | 'dead';
-type Attack = 'charge' | 'beam' | 'call';
+type BossState =
+  | 'dormant' | 'idle' | 'windupCharge' | 'charge' | 'stunned' | 'windupBeam' | 'beam' | 'call'
+  | 'takeoff' | 'fly' | 'land' | 'dead';
+type Attack = 'charge' | 'beam' | 'call' | 'fly';
 
 /** Beacon: an original lead reindeer whose nose is a searchlight. */
 export class Beacon extends Enemy {
@@ -18,7 +20,7 @@ export class Beacon extends Enemy {
   private beamGfx: Phaser.GameObjects.Graphics;
   private homeX: number;
   private homeY: number;
-  private readonly pattern: Attack[] = ['charge', 'beam', 'charge', 'call'];
+  private readonly pattern: Attack[] = ['charge', 'beam', 'fly', 'charge', 'call', 'fly'];
 
   constructor(scene: GameScene, x: number, y: number) {
     super(scene, x, y, 'beacon_idle', TUNING.beacon.health);
@@ -54,6 +56,7 @@ export class Beacon extends Enemy {
     this.setAngle(0);
     this.setTexture('beacon_idle');
     this.setVelocity(0, 0);
+    this.body.setAllowGravity(true);
     this.beamGfx.clear();
   }
 
@@ -84,6 +87,11 @@ export class Beacon extends Enemy {
       const n = this.nose();
       const raw = Math.atan2(p.y - n.y, Math.abs(p.x - n.x));
       this.beamAngle = Phaser.Math.Clamp(raw, -0.5, 0.15);
+    } else if (atk === 'fly') {
+      this.state = 'takeoff';
+      this.until = time + (this.enraged ? 400 : 600);
+      this.setTexture('beacon_rear');
+      sfx.jump();
     } else {
       this.state = 'call';
       this.until = time + 700;
@@ -193,6 +201,49 @@ export class Beacon extends Enemy {
         }
         break;
       }
+      case 'takeoff':
+        this.setVelocityX(0);
+        if (time >= this.until) {
+          this.state = 'fly';
+          this.until = time + TUNING.beacon.flyMs * (this.enraged ? 1.25 : 1);
+          this.body.setAllowGravity(false);
+          this.setVelocityY(-120);
+          this.play('beacon_fly');
+        }
+        break;
+      case 'fly': {
+        // slow homing flight: follows the player up onto platforms
+        const p = this.scene.player;
+        const ty = Phaser.Math.Clamp(p.y - 4, this.homeY - 140, this.homeY);
+        const dx = p.x - this.x;
+        const dy = ty - this.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const speed = TUNING.beacon.flySpeed * (this.enraged ? 1.2 : 1);
+        const v = this.body.velocity;
+        this.setVelocity(
+          Phaser.Math.Linear(v.x, (dx / len) * speed, 0.08),
+          Phaser.Math.Linear(v.y, (dy / len) * speed, 0.08),
+        );
+        if (Math.abs(this.body.velocity.x) > 10) this.face(Math.sign(this.body.velocity.x));
+        if (time >= this.until) {
+          this.state = 'land';
+          this.anims.stop();
+          this.setTexture('beacon_fly0');
+          this.body.setAllowGravity(true);
+          this.setVelocityX(0);
+        }
+        break;
+      }
+      case 'land':
+        this.setVelocityX(0);
+        if (this.body.blocked.down) {
+          this.state = 'stunned';
+          this.until = time + (this.enraged ? 600 : 900);
+          this.setTexture('beacon_idle');
+          this.scene.cameras.main.shake(150, 0.005);
+          sfx.stomp();
+        }
+        break;
       case 'call':
         this.setVelocityX(0);
         if (time >= this.until) {
