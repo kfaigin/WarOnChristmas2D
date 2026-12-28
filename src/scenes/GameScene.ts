@@ -59,6 +59,7 @@ export class GameScene extends Phaser.Scene {
   private skyline!: Phaser.GameObjects.TileSprite;
   private respawn = { x: 0, y: 0 };
   private lookAhead = 0;
+  private ramReadyAt = new Map<object, number>();
 
   constructor() {
     super('Game');
@@ -76,6 +77,7 @@ export class GameScene extends Phaser.Scene {
     this.bossDefeated = false;
     this.cleared = false;
     this.quotaAnnounced = false;
+    this.ramReadyAt = new Map();
     this.startTime = this.time.now;
 
     const L = (this.level = buildSuburbs());
@@ -194,9 +196,10 @@ export class GameScene extends Phaser.Scene {
     const p = this.player;
     if (!p.dead) {
       const pr = bodyRect(p.body);
+      const ramming = this.monkeyRam(pr, time);
       // contact damage
       for (const e of [...this.enemies, ...(this.bossActive ? [this.boss] : [])]) {
-        if (e.alive && Phaser.Geom.Intersects.RectangleToRectangle(pr, bodyRect(e.body))) {
+        if (!ramming && e.alive && Phaser.Geom.Intersects.RectangleToRectangle(pr, bodyRect(e.body))) {
           if (!(p.stomping && p.body.velocity.y > 0) && time >= p.stompSafeUntil) p.hurt(e.contactDamage, e.x);
         }
       }
@@ -232,6 +235,28 @@ export class GameScene extends Phaser.Scene {
         if (d.hit(dmg, heavy)) this.onPropBroken(d);
       }
     }
+  }
+
+  /** Giant monkey running into enemies or decorations damages them; rammed enemies hurt the monkey a little. */
+  private monkeyRam(pr: Phaser.Geom.Rectangle, time: number): boolean {
+    const p = this.player;
+    const M = TUNING.monkey;
+    if (!p.isMonkey || Math.abs(p.body.velocity.x) < M.ramMinSpeed) return false;
+    const dmg = TUNING.player.punch * p.damageMult;
+    const ready = (o: object) => (this.ramReadyAt.get(o) ?? 0) <= time;
+    for (const e of [...this.enemies, ...(this.bossActive ? [this.boss] : [])]) {
+      if (!e.alive || !ready(e) || !Phaser.Geom.Intersects.RectangleToRectangle(pr, bodyRect(e.body))) continue;
+      this.ramReadyAt.set(e, time + M.ramCooldown);
+      e.takeHit(dmg, p.x);
+      floatText(this, e.x, e.body.top, `${dmg}`, '#ffffff');
+      p.hurt(Math.ceil(e.contactDamage * M.ramHurtMult), e.x, false);
+    }
+    for (const d of this.decorations) {
+      if (d.broken || !ready(d) || !Phaser.Geom.Intersects.RectangleToRectangle(pr, d.getBounds())) continue;
+      this.ramReadyAt.set(d, time + M.ramCooldown);
+      if (d.hit(dmg, false)) this.onPropBroken(d);
+    }
+    return true;
   }
 
   /** Feet hitbox while stomping down; returns true if an enemy was hit (player bounces). */

@@ -75,15 +75,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setScale(1);
   }
 
-  hurt(dmg: number, fromX: number): void {
+  hurt(dmg: number, fromX: number, knockback = true): void {
     const now = this.scene.time.now;
     if (this.dead || now < this.invulnUntil) return;
     this.health -= dmg;
     this.invulnUntil = now + TUNING.player.iframes;
-    this.hurtUntil = now + 220;
-    this.stomping = false;
-    const dir = Math.sign(this.x - fromX) || -this.facing;
-    this.setVelocity(dir * 170, -200);
+    if (knockback) {
+      this.hurtUntil = now + 220;
+      this.stomping = false;
+      const dir = Math.sign(this.x - fromX) || -this.facing;
+      this.setVelocity(dir * 170, -200);
+    }
     sfx.hurt();
     this.scene.cameras.main.shake(120, 0.004);
     if (this.health <= 0) {

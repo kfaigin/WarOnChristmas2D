@@ -21,7 +21,7 @@ export const TUNING = {
     coyoteMs: 90,
     jumpBufferMs: 120,
   },
-  monkey: { duration: 8000, scale: 2, speedMult: 1.2, damageMult: 3 },
+  monkey: { duration: 8000, scale: 2, speedMult: 1.2, damageMult: 3, ramMinSpeed: 60, ramCooldown: 400, ramHurtMult: 0.25 },
   meter: { max: 100, perValue: 4 },
   candle: { damage: 15, speed: 380, cooldown: 280 },
   grenade: { damage: 25, radius: 28 },
