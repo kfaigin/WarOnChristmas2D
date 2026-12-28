@@ -1,0 +1,55 @@
+import Phaser from 'phaser';
+import { GameState } from '../systems/GameState';
+import { backdrop, createMenu, label, MenuItem } from './menu';
+
+export class TitleScene extends Phaser.Scene {
+  constructor() {
+    super('Title');
+  }
+
+  create(): void {
+    backdrop(this);
+    label(this, 480, 70, 'WAR ON', 32, '#e03131');
+    label(this, 480, 116, 'CHRISTMAS', 48, '#51cf66');
+    label(this, 480, 160, 'A side-scrolling parody', 8, '#ced4da');
+
+    this.add.sprite(230, 470, 'p_idle0').setScale(5).setOrigin(0.5, 1).play('p_idle');
+    this.add.image(740, 470, 'beacon_idle').setScale(3).setOrigin(0.5, 1).setFlipX(true);
+    this.add.sprite(640, 470, 'elf0_walk0').setScale(3).setOrigin(0.5, 1).setFlipX(true).play('elf0_walk');
+
+    const items: MenuItem[] = [];
+    const hasSave = GameState.hasSave();
+    if (hasSave) {
+      items.push({
+        label: 'CONTINUE',
+        action: () => this.go(GameState.save.cleared.includes('suburbs') ? 'Continue' : 'Game'),
+      });
+    }
+    items.push({
+      label: 'NEW GAME',
+      action: () => {
+        GameState.reset();
+        this.go('Game');
+      },
+    });
+    createMenu(this, 480, 230, items, 34);
+
+    label(
+      this,
+      480,
+      335,
+      'MOVE A/D   JUMP W/SPACE   PUNCH J/L-CLICK (IN AIR = STOMP)\n' +
+        'FIRE POWER K/R-CLICK (AIM WITH MOUSE)   SWITCH Q   PAUSE ESC   MUTE M\n' +
+        'GAMEPAD: STICK MOVE  A JUMP  X PUNCH  RT FIRE  R-STICK AIM  Y SWITCH  START PAUSE',
+      8,
+      '#e9ecef',
+    );
+  }
+
+  private go(scene: string): void {
+    this.cameras.main.fadeOut(300, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () =>
+      this.scene.start(scene, scene === 'Continue' ? { replay: true } : undefined),
+    );
+  }
+}

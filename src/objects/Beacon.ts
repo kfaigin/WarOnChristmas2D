@@ -1,0 +1,216 @@
+import Phaser from 'phaser';
+import { TUNING } from '../config';
+import { Enemy } from './Enemy';
+import { burst } from '../systems/effects';
+import { sfx } from '../systems/sfx';
+import type { GameScene } from '../scenes/GameScene';
+
+type BossState = 'dormant' | 'idle' | 'windupCharge' | 'charge' | 'stunned' | 'windupBeam' | 'beam' | 'call' | 'dead';
+type Attack = 'charge' | 'beam' | 'call';
+
+/** Beacon: an original lead reindeer whose nose is a searchlight. */
+export class Beacon extends Enemy {
+  state: BossState = 'dormant';
+  private until = 0;
+  private facing = -1;
+  private step = 0;
+  private beamAngle = 0;
+  private beamGfx: Phaser.GameObjects.Graphics;
+  private homeX: number;
+  private homeY: number;
+  private readonly pattern: Attack[] = ['charge', 'beam', 'charge', 'call'];
+
+  constructor(scene: GameScene, x: number, y: number) {
+    super(scene, x, y, 'beacon_idle', TUNING.beacon.health);
+    this.homeX = x;
+    this.homeY = y;
+    this.isBoss = true;
+    this.contactDamage = TUNING.beacon.contact;
+    this.body.setSize(38, 28).setOffset(5, 12);
+    this.setCollideWorldBounds(true);
+    this.setDepth(14);
+    this.setFlipX(true);
+    this.beamGfx = scene.add.graphics().setDepth(30);
+  }
+
+  get enraged(): boolean {
+    return this.health < this.maxHealth / 2;
+  }
+
+  activate(): void {
+    this.state = 'idle';
+    this.until = this.scene.time.now + 1200;
+    sfx.bossRoar();
+    this.scene.cameras.main.shake(400, 0.006);
+  }
+
+  reset(): void {
+    this.enableBody(true, this.homeX, this.homeY, true, true);
+    this.alive = true;
+    this.health = this.maxHealth;
+    this.state = 'dormant';
+    this.step = 0;
+    this.clearTint();
+    this.setAngle(0);
+    this.setTexture('beacon_idle');
+    this.setVelocity(0, 0);
+    this.beamGfx.clear();
+  }
+
+  private nose(): Phaser.Math.Vector2 {
+    const headDy = this.state === 'windupCharge' ? 5 : 0;
+    return new Phaser.Math.Vector2(this.x + this.facing * 23, this.y - 8.5 + headDy);
+  }
+
+  private face(dir: number): void {
+    this.facing = dir;
+    this.setFlipX(dir < 0);
+  }
+
+  private next(time: number): void {
+    const atk = this.pattern[this.step % this.pattern.length];
+    this.step++;
+    const p = this.scene.player;
+    this.face(Math.sign(p.x - this.x) || -1);
+    this.anims.stop();
+    if (atk === 'charge') {
+      this.state = 'windupCharge';
+      this.until = time + (this.enraged ? 600 : 850);
+      this.setTexture('beacon_windup');
+    } else if (atk === 'beam') {
+      this.state = 'windupBeam';
+      this.until = time + 750;
+      this.setTexture('beacon_windup');
+      const n = this.nose();
+      const raw = Math.atan2(p.y - n.y, Math.abs(p.x - n.x));
+      this.beamAngle = Phaser.Math.Clamp(raw, -0.5, 0.15);
+    } else {
+      this.state = 'call';
+      this.until = time + 700;
+      this.setTexture('beacon_rear');
+      sfx.bossRoar();
+    }
+  }
+
+  private beamPoly(len: number, halfFar: number): Phaser.Geom.Polygon {
+    const n = this.nose();
+    const a = this.beamAngle;
+    const dx = Math.cos(a) * this.facing;
+    const dy = Math.sin(a);
+    const px = -dy;
+    const py = dx;
+    const fx = n.x + dx * len;
+    const fy = n.y + dy * len;
+    return new Phaser.Geom.Polygon([
+      n.x + px * 2, n.y + py * 2,
+      fx + px * halfFar, fy + py * halfFar,
+      fx - px * halfFar, fy - py * halfFar,
+      n.x - px * 2, n.y - py * 2,
+    ]);
+  }
+
+  tick(time: number): void {
+    if (!this.alive || this.state === 'dormant') return;
+    const g = this.beamGfx;
+    g.clear();
+    switch (this.state) {
+      case 'idle':
+        this.setVelocityX(0);
+        this.face(Math.sign(this.scene.player.x - this.x) || -1);
+        this.setTexture('beacon_idle');
+        if (time >= this.until) this.next(time);
+        break;
+      case 'windupCharge':
+        this.setVelocityX(0);
+        this.setX(this.x + (Math.floor(time / 50) % 2 ? 0.6 : -0.6));
+        if (time >= this.until) {
+          this.state = 'charge';
+          this.play('beacon_run');
+          this.setVelocityX(this.facing * TUNING.beacon.chargeSpeed * (this.enraged ? 1.2 : 1));
+          this.contactDamage = TUNING.beacon.charge;
+        }
+        break;
+      case 'charge': {
+        const b = this.body;
+        const arena = this.scene.level.arena;
+        const hitWall =
+          b.blocked.left || b.blocked.right || b.left <= arena.x1 + 13 || b.right >= arena.x2 - 1;
+        if (hitWall) {
+          this.anims.stop();
+          this.setVelocityX(0);
+          this.state = 'stunned';
+          this.until = time + (this.enraged ? 1000 : 1400);
+          this.contactDamage = TUNING.beacon.contact;
+          this.setTexture('beacon_idle');
+          this.setAngle(-this.facing * 8);
+          this.scene.cameras.main.shake(250, 0.008);
+          sfx.stomp();
+          burst(this.scene, this.x + this.facing * 20, this.y - 10, 0.6);
+        }
+        break;
+      }
+      case 'stunned':
+        this.setVelocityX(0);
+        if (time >= this.until) {
+          this.setAngle(0);
+          this.state = 'idle';
+          this.until = time + 500;
+        }
+        break;
+      case 'windupBeam': {
+        this.setVelocityX(0);
+        if (Math.floor(time / 90) % 2) {
+          const poly = this.beamPoly(520, 1);
+          g.lineStyle(1, 0xfff3bf, 0.8).strokePoints(poly.points, true);
+        }
+        if (time >= this.until) {
+          this.state = 'beam';
+          this.until = time + 1100;
+          this.setTexture('beacon_beam');
+          sfx.beam();
+        }
+        break;
+      }
+      case 'beam': {
+        this.setVelocityX(0);
+        const outer = this.beamPoly(520, 18);
+        const inner = this.beamPoly(520, 7);
+        const flick = 0.35 + 0.1 * Math.sin(time / 30);
+        g.fillStyle(0xfff3bf, flick).fillPoints(outer.points, true);
+        g.fillStyle(0xffffff, 0.6).fillPoints(inner.points, true);
+        const p = this.scene.player;
+        const pts = [
+          [p.x, p.body.top + 2],
+          [p.x, p.body.center.y],
+          [p.x, p.body.bottom - 2],
+        ];
+        if (pts.some(([x, y]) => Phaser.Geom.Polygon.Contains(outer, x, y))) {
+          p.hurt(TUNING.beacon.beam, this.x);
+        }
+        if (time >= this.until) {
+          this.state = 'idle';
+          this.until = time + (this.enraged ? 500 : 900);
+        }
+        break;
+      }
+      case 'call':
+        this.setVelocityX(0);
+        if (time >= this.until) {
+          this.scene.spawnReindeer(this.enraged ? 3 : 2);
+          this.state = 'idle';
+          this.until = time + 1100;
+        }
+        break;
+    }
+  }
+
+  protected defeat(): void {
+    this.beamGfx.clear();
+    this.state = 'dead';
+    super.defeat();
+    for (let i = 1; i <= 3; i++) {
+      this.scene.time.delayedCall(i * 180, () => burst(this.scene, this.x + Phaser.Math.Between(-20, 20), this.y - Phaser.Math.Between(0, 20), 1.5));
+    }
+    this.scene.onBossDefeated();
+  }
+}
