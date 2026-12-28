@@ -13,6 +13,8 @@ export const TUNING = {
     jumpVel: 335,
     punch: 10,
     stomp: 20,
+    fallStompMult: 0.5,
+    fallStompMinVy: 60,
     stompVel: 460,
     punchCooldown: 240,
     iframes: 1000,

@@ -197,7 +197,7 @@ export class GameScene extends Phaser.Scene {
       // contact damage
       for (const e of [...this.enemies, ...(this.bossActive ? [this.boss] : [])]) {
         if (e.alive && Phaser.Geom.Intersects.RectangleToRectangle(pr, bodyRect(e.body))) {
-          if (!(p.stomping && p.body.velocity.y > 0)) p.hurt(e.contactDamage, e.x);
+          if (!(p.stomping && p.body.velocity.y > 0) && time >= p.stompSafeUntil) p.hurt(e.contactDamage, e.x);
         }
       }
       this.updatePickups(pr);
@@ -235,11 +235,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Feet hitbox while stomping down; returns true if an enemy was hit (player bounces). */
-  playerStompFall(feet: Phaser.Geom.Rectangle, dmg: number, already: Set<object>): boolean {
+  playerStompFall(feet: Phaser.Geom.Rectangle, dmg: number, already: Set<object>, topOnly = false): boolean {
     let hit = false;
     for (const e of [...this.enemies, ...(this.bossActive ? [this.boss] : [])]) {
       if (!e.alive || already.has(e)) continue;
-      if (Phaser.Geom.Intersects.RectangleToRectangle(feet, bodyRect(e.body))) {
+      const eb = bodyRect(e.body);
+      if (topOnly && eb.top < feet.y - 4) continue;
+      if (Phaser.Geom.Intersects.RectangleToRectangle(feet, eb)) {
         already.add(e);
         e.takeHit(dmg, this.player.x);
         floatText(this, e.x, e.body.top, `${dmg}`, '#ffd43b');
@@ -247,6 +249,20 @@ export class GameScene extends Phaser.Scene {
         hit = true;
       }
     }
+    return hit;
+  }
+
+  /** Landing on an enemy or decoration without pressing stomp: a weaker stomp that only counts from above. */
+  playerFallStomp(feet: Phaser.Geom.Rectangle, dmg: number): boolean {
+    let hit = this.playerStompFall(feet, dmg, new Set(), true);
+    for (const d of this.decorations) {
+      if (d.broken) continue;
+      const b = d.getBounds();
+      if (b.top < feet.y - 4 || !Phaser.Geom.Intersects.RectangleToRectangle(feet, b)) continue;
+      hit = true;
+      if (d.hit(dmg, false)) this.onPropBroken(d);
+    }
+    if (hit) this.stompDust(this.player.x, this.player.body.bottom);
     return hit;
   }
 

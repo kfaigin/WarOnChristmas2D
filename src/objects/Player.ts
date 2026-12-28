@@ -14,6 +14,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   monkeyUntil = 0;
   dead = false;
   stomping = false;
+  stompSafeUntil = 0;
   dropUntil = 0;
   activePower = 0;
   private invulnUntil = 0;
@@ -180,7 +181,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       const feet = new Phaser.Geom.Rectangle(this.body.left - 2, this.body.bottom - 6, this.body.width + 4, 10);
       if (this.scene.playerStompFall(feet, T.stomp * this.damageMult, this.stompHits)) {
         this.stomping = false;
+        this.stompSafeUntil = time + 250;
         this.setVelocityY(-260);
+      }
+    } else if (!ground && this.body.velocity.y > T.fallStompMinVy) {
+      const feet = new Phaser.Geom.Rectangle(this.body.left, this.body.bottom - 6, this.body.width, 10);
+      if (this.scene.playerFallStomp(feet, T.stomp * T.fallStompMult * this.damageMult)) {
+        this.stompSafeUntil = time + 250;
+        this.jumpCut = true;
+        this.setVelocityY(-200);
       }
     }
 
