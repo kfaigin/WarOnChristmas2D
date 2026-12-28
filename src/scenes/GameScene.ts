@@ -417,7 +417,9 @@ export class GameScene extends Phaser.Scene {
       cp.sprite.setTexture('checkpoint_on');
       if (cp.x > this.respawn.x) this.respawn = { x: cp.x, y: cp.y - 20 };
       sfx.checkpoint();
-      this.events.emit('toast', 'CHECKPOINT', '#69db7c', 1200);
+      const missed = this.level.pickups.some((pk) => pk.x < cp.x && !this.collected.has(pk.id));
+      if (missed) this.events.emit('toast', 'CHECKPOINT\nUh-oh! You missed a collectible!', '#ffa94d', 3000);
+      else this.events.emit('toast', 'CHECKPOINT', '#69db7c', 1200);
     }
   }
 
