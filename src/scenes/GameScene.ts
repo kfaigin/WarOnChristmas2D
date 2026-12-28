@@ -385,11 +385,12 @@ export class GameScene extends Phaser.Scene {
 
   private updateCheckpoints(): void {
     const p = this.player;
+    // Passing a checkpoint at any height (e.g. jumping over it) counts; respawn only ever moves forward.
     for (const cp of this.checkpoints) {
-      if (cp.on || Math.abs(p.x - cp.x) > 10 || Math.abs(p.body.bottom - cp.y) > 30) continue;
+      if (cp.on || p.x < cp.x - 10) continue;
       cp.on = true;
       cp.sprite.setTexture('checkpoint_on');
-      this.respawn = { x: cp.x, y: cp.y - 20 };
+      if (cp.x > this.respawn.x) this.respawn = { x: cp.x, y: cp.y - 20 };
       sfx.checkpoint();
       this.events.emit('toast', 'CHECKPOINT', '#69db7c', 1200);
     }
