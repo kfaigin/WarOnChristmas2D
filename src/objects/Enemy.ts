@@ -1,0 +1,51 @@
+import Phaser from 'phaser';
+import { burst } from '../systems/effects';
+import { sfx } from '../systems/sfx';
+import type { GameScene } from '../scenes/GameScene';
+
+export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
+  declare scene: GameScene;
+  declare body: Phaser.Physics.Arcade.Body;
+  health: number;
+  maxHealth: number;
+  alive = true;
+  contactDamage = 5;
+  stunUntil = 0;
+  isBoss = false;
+
+  constructor(scene: GameScene, x: number, y: number, texture: string, health: number) {
+    super(scene, x, y, texture);
+    this.health = health;
+    this.maxHealth = health;
+    scene.add.existing(this);
+    scene.physics.add.existing(this);
+  }
+
+  /** Returns true if this hit defeated the enemy. */
+  takeHit(dmg: number, fromX: number, knockback = true): boolean {
+    if (!this.alive) return false;
+    this.health -= dmg;
+    sfx.hit();
+    this.setTintFill(0xffffff);
+    this.scene.time.delayedCall(80, () => this.alive && this.clearTint());
+    if (knockback && !this.isBoss) {
+      const dir = Math.sign(this.x - fromX) || 1;
+      this.setVelocity(dir * 110, -120);
+      this.stunUntil = this.scene.time.now + 260;
+    }
+    if (this.health <= 0) {
+      this.defeat();
+      return true;
+    }
+    return false;
+  }
+
+  protected defeat(): void {
+    this.alive = false;
+    burst(this.scene, this.x, this.y, this.isBoss ? 3 : Math.max(0.8, this.scaleX));
+    sfx.burst();
+    this.disableBody(true, true);
+  }
+
+  abstract tick(time: number, delta: number): void;
+}

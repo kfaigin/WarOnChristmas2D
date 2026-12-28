@@ -1,0 +1,479 @@
+import Phaser from 'phaser';
+import { TUNING, ZOOM } from '../config';
+import { generateHouse, HOUSE_STYLES } from '../art/scenery';
+import { buildSuburbs, LevelDef, PickupDef } from '../levels/suburbs';
+import { Player } from '../objects/Player';
+import { Decoration } from '../objects/Decoration';
+import { Enemy } from '../objects/Enemy';
+import { Elf } from '../objects/Elf';
+import { Reindeer } from '../objects/Reindeer';
+import { Beacon } from '../objects/Beacon';
+import { Controls } from '../systems/Controls';
+import { GameState } from '../systems/GameState';
+import { burst, floatText } from '../systems/effects';
+import { sfx } from '../systems/sfx';
+
+interface PickupObj {
+  def: PickupDef;
+  sprite: Phaser.GameObjects.Image;
+  revealed: boolean;
+}
+interface CheckpointObj {
+  x: number;
+  y: number;
+  sprite: Phaser.GameObjects.Image;
+  on: boolean;
+}
+
+const PLATFORM_TEX: Record<string, [string, number]> = {
+  porch: ['tile_porch', 6],
+  balcony: ['tile_balcony', 6],
+  roof: ['tile_roof', 8],
+  hedge: ['tile_hedge', 10],
+};
+
+const bodyRect = (b: Phaser.Physics.Arcade.Body) => new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height);
+
+export class GameScene extends Phaser.Scene {
+  level!: LevelDef;
+  player!: Player;
+  controls!: Controls;
+  boss!: Beacon;
+  decorations: Decoration[] = [];
+  enemies: Enemy[] = [];
+  pickups: PickupObj[] = [];
+  checkpoints: CheckpointObj[] = [];
+  collected = new Set<string>();
+  totalValue = 0;
+  destroyedValue = 0;
+  bossActive = false;
+  bossDefeated = false;
+  cleared = false;
+  quotaAnnounced = false;
+  startTime = 0;
+
+  private solids!: Phaser.Physics.Arcade.StaticGroup;
+  private oneWays!: Phaser.Physics.Arcade.StaticGroup;
+  private shots!: Phaser.Physics.Arcade.Group;
+  private gate!: Phaser.Physics.Arcade.Image;
+  private skyline!: Phaser.GameObjects.TileSprite;
+  private respawn = { x: 0, y: 0 };
+  private lookAhead = 0;
+
+  constructor() {
+    super('Game');
+  }
+
+  create(): void {
+    this.decorations = [];
+    this.enemies = [];
+    this.pickups = [];
+    this.checkpoints = [];
+    this.collected = new Set();
+    this.totalValue = 0;
+    this.destroyedValue = 0;
+    this.bossActive = false;
+    this.bossDefeated = false;
+    this.cleared = false;
+    this.quotaAnnounced = false;
+    this.startTime = this.time.now;
+
+    const L = (this.level = buildSuburbs());
+    const G = L.groundY;
+    this.physics.world.setBounds(0, -200, L.width, L.height + 400);
+    this.physics.world.setBoundsCollision(true, true, false, false);
+
+    const cam = this.cameras.main;
+    cam.setZoom(ZOOM).setBounds(0, 0, L.width, L.height).setRoundPixels(true);
+
+    // backdrop
+    this.add.image(480, 270, 'sky').setScrollFactor(0).setDepth(-20);
+    this.skyline = this.add.tileSprite(480, 405, 480, 90, 'skyline').setOrigin(0.5, 1).setScrollFactor(0).setDepth(-19);
+
+    // houses
+    const allHouses = [...L.houses, ...L.backdropHouses];
+    allHouses.forEach((h, i) => {
+      const style = HOUSE_STYLES[h.tier][i % 2];
+      generateHouse(this, h.key, h.w, h.wallTop, h.peak, h.floors, style, 100 + i);
+      this.add.image(h.x, G, h.key).setOrigin(0, 1).setDepth(h.key === 'house_arena' ? 1 : 2);
+    });
+
+    // terrain
+    this.solids = this.physics.add.staticGroup();
+    this.oneWays = this.physics.add.staticGroup();
+    for (const [x1, x2] of L.ground) {
+      const ts = this.add.tileSprite((x1 + x2) / 2, G + 32, x2 - x1, 64, 'tile_dirt').setDepth(6);
+      this.solids.add(ts);
+      this.add.tileSprite((x1 + x2) / 2, G + 8, x2 - x1, 16, 'tile_ground').setDepth(6);
+    }
+    for (const p of L.platforms) {
+      const [key, th] = PLATFORM_TEX[p.kind];
+      const ts = this.add.tileSprite((p.x1 + p.x2) / 2, p.y + th / 2, p.x2 - p.x1, th, key).setDepth(5);
+      this.oneWays.add(ts);
+      const b = ts.body as Phaser.Physics.Arcade.StaticBody;
+      b.checkCollision.down = false;
+      b.checkCollision.left = false;
+      b.checkCollision.right = false;
+    }
+
+    // decorations
+    for (const def of L.props) {
+      const d = new Decoration(this, def);
+      this.decorations.push(d);
+      this.totalValue += d.value;
+    }
+
+    // pickups
+    for (const def of L.pickups) {
+      const owned = def.type === 'menorah' ? GameState.hasPower('menorah') : GameState.save.minorsCollected.includes(def.id);
+      if (owned) {
+        this.collected.add(def.id);
+        continue;
+      }
+      const key = def.type === 'menorah' ? 'pickup_menorah' : def.type === 'health' ? 'pickup_health' : 'pickup_meter';
+      const sprite = this.add.image(def.x, def.y, key).setDepth(def.hidden ? 7 : 12);
+      this.tweens.add({ targets: sprite, y: def.y - 3, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      if (def.hidden) sprite.setVisible(false);
+      this.pickups.push({ def, sprite, revealed: !def.hidden });
+    }
+
+    // checkpoints
+    L.checkpoints.forEach((cp, i) => {
+      const sprite = this.add.image(cp.x, cp.y, i === 0 ? 'checkpoint_on' : 'checkpoint_off').setOrigin(0.5, 1).setDepth(7);
+      this.checkpoints.push({ ...cp, sprite, on: i === 0 });
+    });
+    this.respawn = { x: L.start.x, y: L.start.y };
+
+    // actors
+    this.player = new Player(this, L.start.x, L.start.y);
+    for (const def of L.elves) this.enemies.push(new Elf(this, def));
+    this.boss = new Beacon(this, L.arena.bossX, G - 22);
+    this.gate = this.physics.add.staticImage(L.arena.x1 + 6, G - 48, 'gate').setDepth(9);
+    this.gate.disableBody(false, true);
+
+    // projectiles
+    this.shots = this.physics.add.group({ allowGravity: false });
+
+    // collisions
+    const canLand = () => this.time.now >= this.player.dropUntil;
+    this.physics.add.collider(this.player, this.solids);
+    this.physics.add.collider(this.player, this.gate);
+    this.physics.add.collider(this.player, this.oneWays, undefined, canLand);
+    this.physics.add.collider(this.enemies, this.solids);
+    this.physics.add.collider(this.enemies, this.oneWays);
+    this.physics.add.collider(this.boss, this.solids);
+    this.physics.add.collider(this.boss, this.gate);
+    this.physics.add.collider(this.shots, this.solids, (s) => s.destroy());
+
+    cam.startFollow(this.player, true, 0.12, 0.12);
+    this.controls = new Controls(this);
+
+    this.scene.launch('Hud');
+    this.time.delayedCall(300, () => this.events.emit('toast', L.name.toUpperCase(), '#ffffff', 2200));
+    this.time.delayedCall(2700, () =>
+      this.events.emit('toast', 'SMASH 80% OF DECOR, FIND 5 COLLECTIBLES, BEAT THE BOSS', '#ffd43b', 3200),
+    );
+    this.events.once('shutdown', () => this.scene.stop('Hud'));
+  }
+
+  update(time: number, delta: number): void {
+    const c = this.controls;
+    c.update({ x: this.player.x, y: this.player.body.top + 9 * this.player.scaleY });
+    if (c.pausePressed) {
+      this.scene.launch('Pause');
+      this.scene.pause();
+      return;
+    }
+    if (c.mutePressed) this.events.emit('toast', sfx.toggleMute() ? 'SOUND OFF' : 'SOUND ON', '#ffffff');
+
+    this.player.update(c, time, delta);
+    for (const e of this.enemies) e.tick(time, delta);
+    this.boss.tick(time);
+    this.enemies = this.enemies.filter((e) => e.alive);
+
+    const p = this.player;
+    if (!p.dead) {
+      const pr = bodyRect(p.body);
+      // contact damage
+      for (const e of [...this.enemies, ...(this.bossActive ? [this.boss] : [])]) {
+        if (e.alive && Phaser.Geom.Intersects.RectangleToRectangle(pr, bodyRect(e.body))) {
+          if (!(p.stomping && p.body.velocity.y > 0) && time >= p.stompSafeUntil) p.hurt(e.contactDamage, e.x);
+        }
+      }
+      this.updatePickups(pr);
+      this.updateCheckpoints();
+      if (p.y > this.level.height + 40) this.playerDied();
+      if (!this.bossActive && !this.bossDefeated && p.x > this.level.arena.triggerX) this.startBossFight();
+    }
+    this.updateShots(time);
+
+    // camera look-ahead in facing direction
+    this.lookAhead = Phaser.Math.Linear(this.lookAhead, -p.facing * 48, 0.04);
+    this.cameras.main.setFollowOffset(this.lookAhead, 20);
+    this.skyline.tilePositionX = this.cameras.main.scrollX * 0.3;
+  }
+
+  // ---------- combat ----------
+
+  playerHit(rect: Phaser.Geom.Rectangle, dmg: number, heavy: boolean, already?: Set<object>): void {
+    const targets: Enemy[] = [...this.enemies, ...(this.bossActive ? [this.boss] : [])];
+    for (const e of targets) {
+      if (!e.alive || already?.has(e)) continue;
+      if (Phaser.Geom.Intersects.RectangleToRectangle(rect, bodyRect(e.body))) {
+        already?.add(e);
+        e.takeHit(dmg, this.player.x);
+        floatText(this, e.x, e.body.top, `${dmg}`, '#ffffff');
+      }
+    }
+    for (const d of this.decorations) {
+      if (d.broken || already?.has(d)) continue;
+      if (Phaser.Geom.Intersects.RectangleToRectangle(rect, d.getBounds())) {
+        already?.add(d);
+        if (d.hit(dmg, heavy)) this.onPropBroken(d);
+      }
+    }
+  }
+
+  /** Feet hitbox while stomping down; returns true if an enemy was hit (player bounces). */
+  playerStompFall(feet: Phaser.Geom.Rectangle, dmg: number, already: Set<object>, topOnly = false): boolean {
+    let hit = false;
+    for (const e of [...this.enemies, ...(this.bossActive ? [this.boss] : [])]) {
+      if (!e.alive || already.has(e)) continue;
+      const eb = bodyRect(e.body);
+      if (topOnly && eb.top < feet.y - 4) continue;
+      if (Phaser.Geom.Intersects.RectangleToRectangle(feet, eb)) {
+        already.add(e);
+        e.takeHit(dmg, this.player.x);
+        floatText(this, e.x, e.body.top, `${dmg}`, '#ffd43b');
+        sfx.stomp();
+        hit = true;
+      }
+    }
+    return hit;
+  }
+
+  /** Landing on an enemy or decoration without pressing stomp: a weaker stomp that only counts from above. */
+  playerFallStomp(feet: Phaser.Geom.Rectangle, dmg: number): boolean {
+    let hit = this.playerStompFall(feet, dmg, new Set(), true);
+    for (const d of this.decorations) {
+      if (d.broken) continue;
+      const b = d.getBounds();
+      if (b.top < feet.y - 4 || !Phaser.Geom.Intersects.RectangleToRectangle(feet, b)) continue;
+      hit = true;
+      if (d.hit(dmg, false)) this.onPropBroken(d);
+    }
+    if (hit) this.stompDust(this.player.x, this.player.body.bottom);
+    return hit;
+  }
+
+  enemyAttack(rect: Phaser.Geom.Rectangle, dmg: number, fromX: number): void {
+    const p = this.player;
+    if (!p.dead && Phaser.Geom.Intersects.RectangleToRectangle(rect, bodyRect(p.body))) p.hurt(dmg, fromX);
+  }
+
+  fireCandle(x: number, y: number, aim: Phaser.Math.Vector2): void {
+    const s = this.shots.create(x, y, 'shot_candle') as Phaser.Physics.Arcade.Image;
+    s.setDepth(18).setRotation(Math.atan2(aim.y, aim.x));
+    s.setVelocity(aim.x * TUNING.candle.speed, aim.y * TUNING.candle.speed);
+    s.setData('born', this.time.now);
+    (s.body as Phaser.Physics.Arcade.Body).setSize(6, 4);
+    sfx.shoot();
+  }
+
+  private updateShots(time: number): void {
+    for (const obj of this.shots.getChildren().slice()) {
+      const s = obj as Phaser.Physics.Arcade.Image;
+      if (!s.active) continue;
+      if (time - (s.getData('born') as number) > 1400) {
+        s.destroy();
+        continue;
+      }
+      const r = s.getBounds();
+      let used = false;
+      for (const e of [...this.enemies, ...(this.bossActive ? [this.boss] : [])]) {
+        if (e.alive && Phaser.Geom.Intersects.RectangleToRectangle(r, bodyRect(e.body))) {
+          e.takeHit(TUNING.candle.damage, s.x);
+          floatText(this, e.x, e.body.top, `${TUNING.candle.damage}`, '#ffa94d');
+          used = true;
+          break;
+        }
+      }
+      if (!used) {
+        for (const d of this.decorations) {
+          if (!d.broken && Phaser.Geom.Intersects.RectangleToRectangle(r, d.getBounds())) {
+            if (d.hit(TUNING.candle.damage, false)) this.onPropBroken(d);
+            used = true;
+            break;
+          }
+        }
+      }
+      if (used) s.destroy();
+    }
+  }
+
+  switchPower(): void {
+    const powers = GameState.save.powers;
+    if (powers.length < 2) {
+      this.events.emit('toast', powers.length ? 'ONLY ONE POWER SO FAR' : 'NO POWERS YET', '#adb5bd', 1200);
+      return;
+    }
+    this.player.activePower = (this.player.activePower + 1) % powers.length;
+  }
+
+  stompDust(x: number, y: number): void {
+    const e = this.add.particles(x, y, 'puff', {
+      speedX: { min: -90, max: 90 },
+      speedY: { min: -30, max: -5 },
+      lifespan: 400,
+      scale: { start: 1, end: 0 },
+      alpha: { start: 0.8, end: 0 },
+      emitting: false,
+    });
+    e.setDepth(21).explode(10);
+    this.time.delayedCall(500, () => e.destroy());
+  }
+
+  // ---------- progression ----------
+
+  private onPropBroken(d: Decoration): void {
+    this.destroyedValue += d.value;
+    this.player.addMeter(d.value * TUNING.meter.perValue);
+    floatText(this, d.x, d.y - d.height, `+${d.value}`, '#69db7c');
+    if (d.reveals) {
+      const pk = this.pickups.find((p) => p.def.id === d.reveals);
+      if (pk && !pk.revealed) {
+        pk.revealed = true;
+        pk.sprite.setVisible(true).setDepth(12);
+        this.events.emit('toast', 'SOMETHING WAS HIDDEN INSIDE!', '#66d9e8');
+      }
+    }
+    if (!this.quotaAnnounced && this.destroyedValue >= this.totalValue * TUNING.quota) {
+      this.quotaAnnounced = true;
+      this.events.emit('toast', 'DECORATION QUOTA MET!', '#69db7c');
+      sfx.checkpoint();
+    }
+    this.checkClear();
+  }
+
+  private updatePickups(pr: Phaser.Geom.Rectangle): void {
+    for (const pk of this.pickups) {
+      if (!pk.revealed || !pk.sprite.active) continue;
+      if (!Phaser.Geom.Intersects.RectangleToRectangle(pr, pk.sprite.getBounds())) continue;
+      const { def } = pk;
+      pk.sprite.destroy();
+      this.collected.add(def.id);
+      burst(this, def.x, def.y, 0.6);
+      if (def.type === 'menorah') {
+        GameState.grantPower('menorah');
+        sfx.power();
+        this.events.emit('toast', 'CHANUKAH MENORAH! CANDLE SHOTS: K / RIGHT-CLICK / RT', '#ffd43b', 4000);
+      } else if (def.type === 'health') {
+        const fresh = !GameState.save.minorsCollected.includes(def.id);
+        GameState.collectMinor(def.id, 'health', TUNING.minor.health, 0);
+        this.player.health = Math.min(this.player.maxHealth, this.player.health + TUNING.minor.health);
+        sfx.pickup();
+        this.events.emit('toast', fresh ? `+${TUNING.minor.health} MAX HEALTH` : 'HEALTH UP', '#ff8787');
+      } else {
+        const fresh = !GameState.save.minorsCollected.includes(def.id);
+        GameState.collectMinor(def.id, 'meter', 0, TUNING.minor.meterFill);
+        sfx.pickup();
+        this.events.emit('toast', fresh ? `+${Math.round(TUNING.minor.meterFill * 100)}% METER FILL` : 'COLLECTED', '#66d9e8');
+      }
+      this.checkClear();
+    }
+  }
+
+  private updateCheckpoints(): void {
+    const p = this.player;
+    for (const cp of this.checkpoints) {
+      if (cp.on || Math.abs(p.x - cp.x) > 10 || Math.abs(p.body.bottom - cp.y) > 30) continue;
+      cp.on = true;
+      cp.sprite.setTexture('checkpoint_on');
+      this.respawn = { x: cp.x, y: cp.y - 20 };
+      sfx.checkpoint();
+      this.events.emit('toast', 'CHECKPOINT', '#69db7c', 1200);
+    }
+  }
+
+  playerDied(): void {
+    const p = this.player;
+    if (p.dead) return;
+    burst(this, p.x, Math.min(p.y, this.level.height - 10), 1.2);
+    sfx.burst();
+    p.die();
+    this.time.delayedCall(1200, () => {
+      if (this.bossActive) this.endBossFight(false);
+      p.respawn(this.respawn.x, this.respawn.y);
+    });
+  }
+
+  private startBossFight(): void {
+    const a = this.level.arena;
+    this.bossActive = true;
+    this.gate.enableBody(false, 0, 0, true, true);
+    this.cameras.main.setBounds(a.x1, 0, a.x2 - a.x1, this.level.height);
+    this.events.emit('toast', 'BEACON', '#ffd43b', 2000);
+    this.boss.activate();
+  }
+
+  private endBossFight(won: boolean): void {
+    this.bossActive = false;
+    this.gate.disableBody(false, true);
+    this.cameras.main.setBounds(0, 0, this.level.width, this.level.height);
+    for (const e of this.enemies) if (e instanceof Reindeer && e.alive) e.takeHit(999, e.x);
+    if (!won) this.boss.reset();
+  }
+
+  spawnReindeer(n: number): void {
+    const a = this.level.arena;
+    const fromLeft = this.player.x > (a.x1 + a.x2) / 2;
+    for (let i = 0; i < n; i++) {
+      this.time.delayedCall(i * 450, () => {
+        if (!this.bossActive) return;
+        const x = fromLeft ? a.x1 + 24 : a.x2 - 12;
+        const r = new Reindeer(this, x, this.level.groundY - 10, fromLeft ? 1 : -1);
+        this.physics.add.collider(r, this.solids);
+        this.physics.add.collider(r, this.gate);
+        this.enemies.push(r);
+      });
+    }
+  }
+
+  onBossDefeated(): void {
+    this.bossDefeated = true;
+    this.endBossFight(true);
+    this.events.emit('toast', 'BEACON DEFEATED!', '#ffd43b', 2500);
+    this.checkClear();
+    if (!this.cleared) {
+      this.time.delayedCall(2600, () => {
+        const missing: string[] = [];
+        if (this.destroyedValue < this.totalValue * TUNING.quota) missing.push('DECOR QUOTA');
+        if (this.collected.size < this.level.pickups.length) missing.push('COLLECTIBLES');
+        if (missing.length && !this.cleared) this.events.emit('toast', `STILL NEEDED: ${missing.join(' + ')}`, '#ff8787', 3000);
+      });
+    }
+  }
+
+  get quotaMet(): boolean {
+    return this.destroyedValue >= this.totalValue * TUNING.quota;
+  }
+
+  private checkClear(): void {
+    if (this.cleared) return;
+    if (!this.quotaMet || this.collected.size < this.level.pickups.length || !this.bossDefeated) return;
+    this.cleared = true;
+    GameState.markCleared(this.level.id, this.level.index);
+    sfx.clear();
+    this.events.emit('toast', 'NEIGHBORHOOD CLEARED!', '#69db7c', 3500);
+    const stats = {
+      percent: Math.round((this.destroyedValue / this.totalValue) * 100),
+      seconds: Math.round((this.time.now - this.startTime) / 1000),
+      collected: this.collected.size,
+      total: this.level.pickups.length,
+    };
+    this.time.delayedCall(3800, () => {
+      this.cameras.main.fadeOut(600, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Continue', stats));
+    });
+  }
+}
