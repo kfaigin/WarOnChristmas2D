@@ -5,6 +5,9 @@ import { burst } from '../systems/effects';
 import { sfx } from '../systems/sfx';
 import type { GameScene } from '../scenes/GameScene';
 
+/** Length of the death scream; Beacon explodes when it ends. */
+const SCREAM_MS = 1650;
+
 type BossState =
   | 'dormant' | 'idle' | 'windupCharge' | 'charge' | 'stunned' | 'windupBeam' | 'beam' | 'call'
   | 'takeoff' | 'fly' | 'land' | 'buck' | 'dead';
@@ -315,14 +318,35 @@ export class Beacon extends Enemy {
     }
   }
 
+  /** Death: collapse while screaming, then explode once the scream ends. */
   protected defeat(): void {
-    this.beamGfx.clear();
+    this.alive = false;
     sfx.bells(false);
     this.state = 'dead';
-    super.defeat();
+    this.beamGfx.clear();
+    this.clearTint();
+    this.setAngle(0);
+    this.setVelocity(0, Math.max(0, this.body.velocity.y));
+    this.body.setAllowGravity(true);
+    this.play('beacon_die');
+    sfx.beaconScream();
+    this.scene.cameras.main.shake(SCREAM_MS, 0.002);
+    this.scene.onBossDying();
+    this.scene.time.delayedCall(SCREAM_MS, () => this.explode());
+  }
+
+  private explode(): void {
+    if (this.state !== 'dead') return;
+    const { x, y } = this.body.center;
+    burst(this.scene, x, y, 3);
+    sfx.beaconExplode();
+    this.disableBody(true, true);
+    this.scene.cameras.main.shake(500, 0.012);
+    this.scene.cameras.main.flash(250, 255, 240, 200);
     for (let i = 1; i <= 3; i++) {
-      this.scene.time.delayedCall(i * 180, () => burst(this.scene, this.x + Phaser.Math.Between(-20, 20), this.y - Phaser.Math.Between(0, 20), 1.5));
+      this.scene.time.delayedCall(i * 180, () => burst(this.scene, x + Phaser.Math.Between(-20, 20), y - Phaser.Math.Between(0, 20), 1.5));
     }
     this.scene.onBossDefeated();
   }
+
 }

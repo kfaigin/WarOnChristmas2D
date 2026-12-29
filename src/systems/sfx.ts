@@ -1,4 +1,6 @@
 import deathUrl from '../assets/audio/death.mp3';
+import screamUrl from '../assets/audio/beacon_scream.mp3';
+import explosionUrl from '../assets/audio/beacon_explosion.mp3';
 import bellsUrl from '../assets/audio/sleighbells.mp3';
 
 const crashUrls = Object.values(
@@ -130,7 +132,7 @@ function noise(dur: number, vol: number): void {
 }
 
 export const sfx = {
-  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, bellsUrl].forEach((u) => void preload(u)),
+  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, screamUrl, explosionUrl, bellsUrl].forEach((u) => void preload(u)),
   death: () => sample(deathUrl, 0.9),
   toggleMute: () => {
     muted = !muted;
@@ -160,6 +162,8 @@ export const sfx = {
   },
   monkey: () => [196, 247, 294, 392].forEach((f, i) => tone(f, 0.12, 'sawtooth', 0.06, 0, i * 0.07)),
   checkpoint: () => [784, 988].forEach((f, i) => tone(f, 0.12, 'square', 0.05, 0, i * 0.1)),
+  beaconScream: () => sample(screamUrl, 0.9),
+  beaconExplode: () => sample(explosionUrl, 0.9),
   /** Sleigh bells loop while `on` (Beacon in the air). */
   bells: (on: boolean) => setLoop(bellsUrl, on, 0.5),
   bossRoar: () => tone(110, 0.6, 'sawtooth', 0.08, -60),
