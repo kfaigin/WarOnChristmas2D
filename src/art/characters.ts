@@ -11,6 +11,7 @@ export function createAnimations(scene: Phaser.Scene): void {
       repeat: -1,
     });
   }
+  a.create({ key: 'p_die', frames: [0, 1, 2, 3].map((i) => ({ key: `p_die${i}` })), frameRate: 5, repeat: 0 });
   for (let v = 0; v < 3; v++) {
     a.create({ key: `elf${v}_walk`, frames: [0, 1, 2, 3].map((i) => ({ key: `elf${v}_walk${i}` })), frameRate: 7, repeat: -1 });
   }

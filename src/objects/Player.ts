@@ -118,15 +118,22 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.stomping = false;
     this.enableBody(true, x, y, true, true);
     this.setVelocity(0, 0);
+    this.scene.tweens.killTweensOf(this);
     this.setAlpha(1);
     this.invulnUntil = this.scene.time.now + 1500;
   }
 
-  die(): void {
+  /** Collapse in place (still falling under gravity) and fade out just before respawn. */
+  die(fadeAfter: number): void {
     this.dead = true;
+    this.stomping = false;
     if (this.sz !== 1) this.setScale(1 / ART);
     this.monkeyUntil = 0;
-    this.disableBody(true, true);
+    this.setVelocityX(0);
+    this.setAlpha(1);
+    this.setFlipX(this.facing < 0);
+    this.play('p_die');
+    this.scene.tweens.add({ targets: this, alpha: 0, delay: fadeAfter, duration: 300 });
   }
 
   update(c: Controls, time: number, delta: number): void {
