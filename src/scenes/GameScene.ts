@@ -547,9 +547,13 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  onBossDefeated(): void {
+  /** Beacon's death blow: the fight is over even though the collapse and explosion are still playing. */
+  onBossDying(): void {
     this.bossDefeated = true;
     this.endBossFight(true);
+  }
+
+  onBossDefeated(): void {
     this.events.emit('toast', 'BEACON DEFEATED!', '#ffd43b', 2500);
     this.checkClear();
     if (!this.cleared) {
