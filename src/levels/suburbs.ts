@@ -1,4 +1,5 @@
 import type { PropKind } from '../art/props';
+import { doorX } from '../art/scenery';
 
 export type PlatformKind = 'porch' | 'balcony' | 'roof' | 'hedge';
 
@@ -12,7 +13,7 @@ export interface HouseDef {
   peak: number;
 }
 export interface PlatformDef { x1: number; x2: number; y: number; kind: PlatformKind }
-export interface PropDef { id: string; kind: PropKind; x: number; y: number; reveals?: string }
+export interface PropDef { id: string; kind: PropKind; x: number; y: number; reveals?: string; scale?: number }
 export interface ElfDef { x: number; y: number; minX: number; maxX: number; scale: number; variant: number }
 export interface PickupDef { id: string; type: 'menorah' | 'health' | 'meter'; x: number; y: number; hidden?: boolean }
 export interface CheckpointDef { x: number; y: number }
@@ -64,6 +65,8 @@ export function buildSuburbs(): LevelDef {
   let eid = 0;
   const prop = (kind: PropKind, x: number, y: number, reveals?: string) =>
     props.push({ id: `p${pid++}`, kind, x: Math.round(x), y, reveals });
+  const doorWreath = (h: HouseDef) =>
+    props.push({ id: `door_${h.key}`, kind: 'wreath', x: Math.round(h.x + doorX(h.w) + 6), y: G - 11, scale: 0.75 });
   const elf = (x: number, y: number, minX: number, maxX: number) => {
     const scales = [0.9, 1.1, 1.3, 1, 1.5, 0.8];
     elves.push({ x, y, minX, maxX, scale: scales[eid % scales.length], variant: eid % 3 });
@@ -97,6 +100,7 @@ export function buildSuburbs(): LevelDef {
         peak: t.peak,
       };
       houses.push(h);
+      doorWreath(h);
       const y = (hgt: number) => G - hgt;
       // platforms
       const porch = { x1: x - 10, x2: x + w * 0.6, y: y(t.floors[0]), kind: 'porch' as const };
@@ -194,6 +198,7 @@ export function buildSuburbs(): LevelDef {
   const backdropHouses: HouseDef[] = [
     { key: 'house_arena', x: a1 + 70, w: 340, tier: 3, floors: [40, 90, 140], wallTop: 190, peak: 70 },
   ];
+  backdropHouses.forEach(doorWreath);
 
   const ground: [number, number][] = [];
   let gx = 0;
