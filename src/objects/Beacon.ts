@@ -96,6 +96,13 @@ export class Beacon extends Enemy {
     sfx.bossRoar();
   }
 
+  /** One-way platforms hold Beacon only when he drops onto them from above, never while flying. */
+  canLandOn(plat: Phaser.Physics.Arcade.StaticBody): boolean {
+    if (this.state === 'fly' || this.state === 'takeoff') return false;
+    const b = this.body;
+    return b.velocity.y >= 0 && b.prev.y + b.height <= plat.top + 2;
+  }
+
   private nose(): Phaser.Math.Vector2 {
     const [dx, dy] = NOSE[this.texture.key] ?? NOSE.beacon_idle;
     return new Phaser.Math.Vector2(this.x + this.facing * dx, this.y + dy);
@@ -122,7 +129,8 @@ export class Beacon extends Enemy {
       this.setTexture('beacon_windup');
       const n = this.nose();
       const raw = Math.atan2(p.y - n.y, Math.abs(p.x - n.x));
-      this.beamAngle = Phaser.Math.Clamp(raw, -0.5, 0.15);
+      const perched = this.y < this.homeY - 10;
+      this.beamAngle = Phaser.Math.Clamp(raw, -0.5, perched ? 0.6 : 0.15);
     } else if (atk === 'fly') {
       this.state = 'takeoff';
       this.until = time + (this.enraged ? 400 : 600);
@@ -255,9 +263,10 @@ export class Beacon extends Enemy {
         }
         break;
       case 'fly': {
-        // slow homing flight: follows the player up onto platforms
+        // slow homing flight that hovers just above the player's feet, so landing puts him on their platform
         const p = this.scene.player;
-        const ty = Phaser.Math.Clamp(p.y - 4, this.homeY - 140, this.homeY);
+        const feetToCentre = this.body.bottom - this.y;
+        const ty = Phaser.Math.Clamp(p.body.bottom - 6 - feetToCentre, this.homeY - 175, this.homeY);
         const dx = p.x - this.x;
         const dy = ty - this.y;
         const len = Math.hypot(dx, dy) || 1;
