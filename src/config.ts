@@ -65,7 +65,7 @@ export const TUNING = {
     medium: { value: 3, hp: 10 },
     large: { value: 8, hp: 40 },
   },
-  elf: { minHealth: 30, maxHealth: 60, contact: 5, swipe: 10, speed: 32 },
+  elf: { minHealth: 30, maxHealth: 60, contact: 5, swipe: 10, speed: 32, cane: 8, caneSpeed: 150, caneRange: 170, caneCooldown: 2400 },
   beacon: { health: 360, contact: 12, charge: 20, beam: 14, chargeSpeed: 250, flySpeed: 130, flyMs: 3200 },
   reindeer: { health: 20, contact: 10, speed: 150, flySpeed: 90, lifeMs: 8000 },
 };

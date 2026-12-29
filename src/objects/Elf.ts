@@ -3,14 +3,16 @@ import { ART, TUNING } from '../config';
 import { Enemy } from './Enemy';
 import type { GameScene } from '../scenes/GameScene';
 import type { ElfDef } from '../levels/suburbs';
+import { GameState } from '../systems/GameState';
 
-type ElfState = 'patrol' | 'windup' | 'swipe';
+type ElfState = 'patrol' | 'windup' | 'swipe' | 'aim' | 'throw';
 
 export class Elf extends Enemy {
   private dir = 1;
   private mode: ElfState = 'patrol';
   private modeUntil = 0;
   private nextAttack = 0;
+  private nextThrow = 0;
   private minX: number;
   private maxX: number;
   private variant: number;
@@ -53,9 +55,31 @@ export class Elf extends Enemy {
           this.setVelocityX(0);
           this.stop();
           this.setTexture(`elf${this.variant}_windup`);
+        } else if (this.canThrow(time, dx, player.y - this.y)) {
+          this.mode = 'aim';
+          this.modeUntil = time + 520;
+          this.dir = Math.sign(dx) || 1;
+          this.setFlipX(this.dir < 0);
+          this.setVelocityX(0);
+          this.stop();
+          this.setTexture(`elf${this.variant}_windup`);
         }
         break;
       }
+      case 'aim':
+        this.setVelocityX(0);
+        this.setTint(Math.floor(time / 70) % 2 ? 0xfff0a0 : 0xffffff);
+        if (time >= this.modeUntil) {
+          this.clearTint();
+          this.mode = 'throw';
+          this.modeUntil = time + 260;
+          this.setTexture(`elf${this.variant}_swipe`);
+          const lead = Phaser.Math.Clamp(player.body.velocity.x * 0.25, -40, 40);
+          this.scene.throwCandyCane(this.x + this.dir * 6 * this.sz, this.body.top + 2, player.x + lead, player.body.center.y);
+          this.nextThrow = time + TUNING.elf.caneCooldown * Phaser.Math.FloatBetween(0.8, 1.3);
+        }
+        break;
+      case 'throw':
       case 'windup':
         this.setVelocityX(0);
         this.setTint(Math.floor(time / 70) % 2 ? 0xffa8a8 : 0xffffff);
@@ -82,5 +106,12 @@ export class Elf extends Enemy {
         }
         break;
     }
+  }
+
+  /** Elves only start lobbing their candy canes once the player can shoot back. */
+  private canThrow(time: number, dx: number, dy: number): boolean {
+    if (time < this.nextThrow || this.scene.player.dead || GameState.save.powers.length === 0) return false;
+    if (Math.abs(dx) > TUNING.elf.caneRange || Math.abs(dy) > 90) return false;
+    return this.scene.cameras.main.worldView.contains(this.x, this.y);
   }
 }

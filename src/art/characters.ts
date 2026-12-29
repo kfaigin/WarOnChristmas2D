@@ -12,7 +12,7 @@ export function createAnimations(scene: Phaser.Scene): void {
     });
   }
   for (let v = 0; v < 3; v++) {
-    a.create({ key: `elf${v}_walk`, frames: [{ key: `elf${v}_walk0` }, { key: `elf${v}_walk1` }], frameRate: 6, repeat: -1 });
+    a.create({ key: `elf${v}_walk`, frames: [0, 1, 2, 3].map((i) => ({ key: `elf${v}_walk${i}` })), frameRate: 7, repeat: -1 });
   }
   a.create({ key: 'deer_run', frames: [{ key: 'deer_0' }, { key: 'deer_1' }], frameRate: 10, repeat: -1 });
   a.create({ key: 'beacon_run', frames: [{ key: 'beacon_run0' }, { key: 'beacon_run1' }], frameRate: 10, repeat: -1 });
