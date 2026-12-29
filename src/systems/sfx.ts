@@ -3,6 +3,10 @@ import deathUrl from '../assets/audio/death.mp3';
 const crashUrls = Object.values(
   import.meta.glob('../assets/audio/crash*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
 );
+const glassUrls = Object.values(
+  import.meta.glob('../assets/audio/glass*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
+);
+const pick = (urls: string[]): string => urls[Math.floor(Math.random() * urls.length)];
 
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -77,7 +81,7 @@ function noise(dur: number, vol: number): void {
 }
 
 export const sfx = {
-  unlock: () => [deathUrl, ...crashUrls].forEach((u) => void preload(u)),
+  unlock: () => [deathUrl, ...crashUrls, ...glassUrls].forEach((u) => void preload(u)),
   death: () => sample(deathUrl, 0.9),
   toggleMute: () => (muted = !muted),
   isMuted: () => muted,
@@ -88,7 +92,8 @@ export const sfx = {
     noise(0.15, 0.08);
   },
   hit: () => tone(220, 0.07, 'sawtooth', 0.05, -120),
-  breakProp: () => sample(crashUrls[Math.floor(Math.random() * crashUrls.length)], 0.6),
+  breakProp: () => sample(pick(crashUrls), 0.6),
+  breakGlass: () => sample(pick(glassUrls), 0.6),
   hurt: () => tone(180, 0.25, 'sawtooth', 0.07, -120),
   pickup: () => {
     tone(660, 0.08, 'square', 0.05);

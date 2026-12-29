@@ -35,7 +35,8 @@ export class Decoration extends Phaser.GameObjects.Image {
       this.broken = true;
       this.setTexture(`prop_${this.kind}_broken`);
       chips(this.scene, this.x, this.y - this.displayHeight / 2);
-      sfx.breakProp();
+      if (this.kind === 'lights') sfx.breakGlass();
+      else sfx.breakProp();
       return true;
     }
     sfx.hit();
