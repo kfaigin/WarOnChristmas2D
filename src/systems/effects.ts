@@ -25,20 +25,36 @@ export function burst(scene: Phaser.Scene, x: number, y: number, size = 1): void
   make('spark', LIGHTS, 14, 160, 800, 1.2);
 }
 
-const GLITTER = [0xffd43b, 0xfff3bf, 0xe9ecef, 0xf783ac, 0x66d9e8, 0xb197fc, 0x8ce99a];
+const rand = Phaser.Math.FloatBetween;
 
-/** Elf defeat: a big explosion of glitter, a fast sparkle ring and glitter that drifts down afterwards. */
+/** A fresh 3–7 color confetti palette: a random hue spread (sometimes a full rainbow) plus white. */
+function confettiPalette(): number[] {
+  const n = Phaser.Math.Between(3, 7);
+  const base = Math.random();
+  const spread = Math.random() < 0.3 ? 1 : rand(0.08, 0.45);
+  const cols = Array.from({ length: n }, (_, i) =>
+    Phaser.Display.Color.HSVToRGB((base + (spread * i) / n + 1) % 1, rand(0.35, 1), rand(0.85, 1)).color as number,
+  );
+  return [...cols, 0xffffff];
+}
+
+/**
+ * Elf defeat: a big explosion of glitter, a fast sparkle ring and glitter that drifts down afterwards.
+ * Every explosion rolls its own overall size, confetti piece size and color palette.
+ */
 export function glitter(scene: Phaser.Scene, x: number, y: number, size = 1): void {
-  const s = Math.sqrt(size);
+  const s = Math.sqrt(size) * rand(0.6, 1.8);
+  const p = rand(0.6, 2.2);
+  const tint = confettiPalette();
   const make = (count: number, cfg: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig, life: number) => {
-    const e = scene.add.particles(x, y, 'spark', { tint: GLITTER, blendMode: 'ADD', emitting: false, ...cfg });
+    const e = scene.add.particles(x, y, 'spark', { tint, emitting: false, ...cfg });
     e.setDepth(51);
     e.explode(Math.round(count * s));
     scene.time.delayedCall(life + 100, () => e.destroy());
   };
-  make(70, { speed: { min: 60 * s, max: 260 * s }, angle: { min: 0, max: 360 }, lifespan: { min: 900, max: 1500 }, gravityY: 160, scale: { start: 1.4, end: 0 } }, 1500);
-  make(28, { speed: 230 * s, angle: { min: 0, max: 360 }, lifespan: 380, scale: { start: 1.2, end: 0.2 }, alpha: { start: 1, end: 0 } }, 380);
-  make(40, { speed: { min: 10, max: 70 * s }, angle: { min: 200, max: 340 }, lifespan: { min: 1800, max: 2600 }, gravityY: 25, scale: { start: 1.3, end: 0.4 }, alpha: { start: 1, end: 0 } }, 2600);
+  make(70, { speed: { min: 60 * s, max: 260 * s }, angle: { min: 0, max: 360 }, lifespan: { min: 900, max: 1500 }, gravityY: 160, scale: { start: 1.4 * p, end: 0 } }, 1500);
+  make(28, { speed: 230 * s, angle: { min: 0, max: 360 }, lifespan: 380, blendMode: 'ADD', scale: { start: 1.2 * p, end: 0.2 * p }, alpha: { start: 1, end: 0 } }, 380);
+  make(40, { speed: { min: 10, max: 70 * s }, angle: { min: 200, max: 340 }, lifespan: { min: 1800, max: 2600 }, gravityY: 25, scale: { start: 1.3 * p, end: 0.4 * p }, alpha: { start: 1, end: 0 } }, 2600);
 }
 
 export function chips(scene: Phaser.Scene, x: number, y: number, colors: number[] = LIGHTS): void {
