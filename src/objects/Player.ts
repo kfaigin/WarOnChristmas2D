@@ -81,6 +81,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setScale(1 / ART);
   }
 
+  /** Thrown clear by Beacon bucking: no damage, brief loss of control. */
+  bucked(dir: number): void {
+    const now = this.scene.time.now;
+    this.stomping = false;
+    this.hurtUntil = now + 350;
+    this.stompSafeUntil = now + 700;
+    this.setVelocity(dir * 230, -300);
+  }
+
   hurt(dmg: number, fromX: number, knockback = true): void {
     const now = this.scene.time.now;
     if (this.dead || now < this.invulnUntil) return;
@@ -189,13 +198,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       const feet = new Phaser.Geom.Rectangle(this.body.left - 2, this.body.bottom - 6, this.body.width + 4, 10);
       if (this.scene.playerStompFall(feet, T.stomp * this.damageMult, this.stompHits)) {
         this.stomping = false;
-        this.stompSafeUntil = time + 250;
+        this.stompSafeUntil = Math.max(this.stompSafeUntil, time + 250);
         this.setVelocityY(-260);
       }
     } else if (!ground && this.body.velocity.y > T.fallStompMinVy) {
       const feet = new Phaser.Geom.Rectangle(this.body.left, this.body.bottom - 6, this.body.width, 10);
       if (this.scene.playerFallStomp(feet, T.stomp * T.fallStompMult * this.damageMult)) {
-        this.stompSafeUntil = time + 250;
+        this.stompSafeUntil = Math.max(this.stompSafeUntil, time + 250);
         this.jumpCut = true;
         this.setVelocityY(-200);
       }
