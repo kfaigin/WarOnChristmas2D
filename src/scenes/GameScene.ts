@@ -192,6 +192,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (c.mutePressed) this.events.emit('toast', sfx.toggleMute() ? 'SOUND OFF' : 'SOUND ON', '#ffffff');
 
+    if (this.bossActive) this.keepPlayerInArena();
     this.player.update(c, time, delta);
     for (const e of this.enemies) e.tick(time, delta);
     this.boss.tick(time);
@@ -276,6 +277,7 @@ export class GameScene extends Phaser.Scene {
         hit = true;
         if (e === this.boss && !this.boss.acceptStomp()) {
           floatText(this, e.x, e.body.top, 'SHRUGGED OFF', '#adb5bd');
+          this.player.bucked(this.towardArenaCenter(this.player.x));
           continue;
         }
         e.takeHit(dmg, this.player.x);
@@ -497,6 +499,23 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, this.level.width, this.level.height);
     for (const e of this.enemies) if (e instanceof Reindeer && e.alive) e.takeHit(999, e.x);
     if (!won) this.boss.reset();
+  }
+
+  /** Horizontal direction (-1 or 1) from x toward the middle of Beacon's arena. */
+  towardArenaCenter(x: number): number {
+    const b = this.physics.world.bounds;
+    return x < b.centerX ? 1 : -1;
+  }
+
+  /** Runs after the physics step and before sprites sync, so the clamp moves the sprite too. */
+  private keepPlayerInArena(): void {
+    const body = this.player.body;
+    const b = this.physics.world.bounds;
+    const x = Phaser.Math.Clamp(body.x, b.x, b.right - body.width);
+    if (x === body.x) return;
+    body.x = x;
+    body.velocity.x = 0;
+    body.updateCenter();
   }
 
   spawnReindeer(n: number): void {
