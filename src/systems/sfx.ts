@@ -12,6 +12,9 @@ const candleUrls = Object.values(
 const wreathUrls = Object.values(
   import.meta.glob('../assets/audio/wreath*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
 );
+const elfDieUrls = Object.values(
+  import.meta.glob('../assets/audio/elfdie*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
+);
 /** Decoration kinds with their own break sounds; everything else crashes. */
 const breakPools: Record<string, string[]> = { lights: glassUrls, candles: candleUrls, wreath: wreathUrls };
 const pick = (urls: string[]): string => urls[Math.floor(Math.random() * urls.length)];
@@ -89,7 +92,7 @@ function noise(dur: number, vol: number): void {
 }
 
 export const sfx = {
-  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls].forEach((u) => void preload(u)),
+  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls].forEach((u) => void preload(u)),
   death: () => sample(deathUrl, 0.9),
   toggleMute: () => (muted = !muted),
   isMuted: () => muted,
@@ -108,6 +111,7 @@ export const sfx = {
   },
   power: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.14, 'square', 0.05, 0, i * 0.09)),
   shoot: () => tone(700, 0.08, 'triangle', 0.05, -300),
+  elfDie: () => sample(pick(elfDieUrls), 0.7),
   burst: () => {
     noise(0.25, 0.07);
     tone(1200, 0.2, 'triangle', 0.03, 800);
