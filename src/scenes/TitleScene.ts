@@ -16,9 +16,10 @@ export class TitleScene extends Phaser.Scene {
     label(this, 480, 116, 'CHRISTMAS', 48, '#51cf66');
     label(this, 480, 160, 'A side-scrolling parody', 8, '#ced4da');
 
-    this.add.sprite(230, 470, 'p_idle0').setScale(5 / ART).setOrigin(0.5, 1).play('p_idle');
-    this.add.image(740, 470, 'beacon_idle').setScale(3 / ART).setOrigin(0.5, 1).setFlipX(true);
-    this.add.sprite(640, 470, 'elf0_walk0').setScale(3 / ART).setOrigin(0.5, 1).setFlipX(true).play('elf0_walk');
+    const ground = 540 - 30;
+    this.add.sprite(230, ground, 'p_idle0').setScale(5 / ART).setOrigin(0.5, 1).play('p_idle');
+    this.add.image(740, ground, 'beacon_idle').setScale(3 / ART).setOrigin(0.5, 1).setFlipX(true);
+    this.add.sprite(640, ground, 'elf0_walk0').setScale(3 / ART).setOrigin(0.5, 1).setFlipX(true).play('elf0_walk');
 
     const items: MenuItem[] = [];
     const hasSave = GameState.hasSave();
