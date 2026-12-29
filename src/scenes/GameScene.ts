@@ -57,6 +57,8 @@ export class GameScene extends Phaser.Scene {
   private shots!: Phaser.Physics.Arcade.Group;
   private enemyShots!: Phaser.Physics.Arcade.Group;
   private gate!: Phaser.Physics.Arcade.Image;
+  private arenaLocked = true;
+  private lockToastAt = 0;
   private skyline!: Phaser.GameObjects.TileSprite;
   private respawn = { x: 0, y: 0 };
   private lookAhead = 0;
@@ -153,7 +155,8 @@ export class GameScene extends Phaser.Scene {
     for (const def of L.elves) this.enemies.push(new Elf(this, def));
     this.boss = new Beacon(this, L.arena.bossX, G - 22);
     this.gate = this.physics.add.staticImage(L.arena.x1 + 6, G - 48, 'gate').setDepth(9).setScale(1 / SCENERY_RES).refreshBody();
-    this.gate.disableBody(false, true);
+    this.arenaLocked = true;
+    this.lockToastAt = 0;
 
     // projectiles
     this.shots = this.physics.add.group({ allowGravity: false });
@@ -199,6 +202,7 @@ export class GameScene extends Phaser.Scene {
     if (c.mutePressed) this.events.emit('toast', sfx.toggleMute() ? 'SOUND OFF' : 'SOUND ON', '#ffffff');
 
     if (this.bossActive) this.keepPlayerInArena();
+    else if (!this.bossDefeated) this.updateArenaLock(time);
     this.player.update(c, time, delta);
     for (const e of this.enemies) e.tick(time, delta);
     this.boss.tick(time);
@@ -520,6 +524,44 @@ export class GameScene extends Phaser.Scene {
     return x < b.centerX ? 1 : -1;
   }
 
+  /** Unmet decor/collectible goals, e.g. ['DECOR 45/80%', 'COLLECTIBLES 3/5']. */
+  private missingGoals(): string[] {
+    const missing: string[] = [];
+    if (!this.quotaMet) {
+      const pct = Math.floor((this.destroyedValue / this.totalValue) * 100);
+      missing.push(`DECOR ${pct}/${Math.round(TUNING.quota * 100)}%`);
+    }
+    const total = this.level.pickups.length;
+    if (this.collected.size < total) missing.push(`COLLECTIBLES ${this.collected.size}/${total}`);
+    return missing;
+  }
+
+  /** The arena gate stays shut until the decor quota and every collectible are done. */
+  private updateArenaLock(time: number): void {
+    const locked = this.missingGoals().length > 0;
+    if (locked !== this.arenaLocked) {
+      this.arenaLocked = locked;
+      if (locked) this.gate.enableBody(false, 0, 0, true, true);
+      else {
+        this.gate.disableBody(false, true);
+        this.events.emit('toast', 'THE ARENA IS OPEN!', '#69db7c', 2500);
+      }
+    }
+    if (!locked) return;
+    // Clamp too, so the player can't jump over the gate.
+    const body = this.player.body;
+    const wall = (this.gate.body as Phaser.Physics.Arcade.StaticBody).left;
+    if (body.right < wall - 1) return;
+    if (body.right > wall) {
+      body.x = wall - body.width;
+      if (body.velocity.x > 0) body.velocity.x = 0;
+    }
+    if (time >= this.lockToastAt) {
+      this.lockToastAt = time + 3000;
+      this.events.emit('toast', `ARENA LOCKED! STILL NEEDED: ${this.missingGoals().join(' + ')}`, '#ff8787', 3000);
+    }
+  }
+
   /** Runs after the physics step and before sprites sync, so the clamp moves the sprite too. */
   private keepPlayerInArena(): void {
     const body = this.player.body;
@@ -559,9 +601,7 @@ export class GameScene extends Phaser.Scene {
     this.checkClear();
     if (!this.cleared) {
       this.time.delayedCall(2600, () => {
-        const missing: string[] = [];
-        if (this.destroyedValue < this.totalValue * TUNING.quota) missing.push('DECOR QUOTA');
-        if (this.collected.size < this.level.pickups.length) missing.push('COLLECTIBLES');
+        const missing = this.missingGoals();
         if (missing.length && !this.cleared) this.events.emit('toast', `STILL NEEDED: ${missing.join(' + ')}`, '#ff8787', 3000);
       });
     }
