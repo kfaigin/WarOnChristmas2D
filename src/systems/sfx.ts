@@ -1,6 +1,7 @@
 import deathUrl from '../assets/audio/death.mp3';
 import screamUrl from '../assets/audio/beacon_scream.mp3';
 import explosionUrl from '../assets/audio/beacon_explosion.mp3';
+import bellsUrl from '../assets/audio/sleighbells.mp3';
 
 const crashUrls = Object.values(
   import.meta.glob('../assets/audio/crash*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
@@ -62,6 +63,43 @@ function sample(url: string, vol: number): void {
   });
 }
 
+interface Loop {
+  src?: AudioBufferSourceNode;
+  gain?: GainNode;
+}
+const loops = new Map<string, Loop>();
+
+/** Start (with a short fade-in) or fade out a looping sample; repeated calls with the same state do nothing. */
+function setLoop(url: string, on: boolean, vol: number): void {
+  const cur = loops.get(url);
+  if (on && !muted) {
+    if (cur) return;
+    const l: Loop = {};
+    loops.set(url, l);
+    void preload(url).then((buf) => {
+      const a = audio();
+      if (!a || !buf || loops.get(url) !== l) return;
+      l.src = a.createBufferSource();
+      l.src.buffer = buf;
+      l.src.loop = true;
+      l.gain = a.createGain();
+      l.gain.gain.setValueAtTime(0, a.currentTime);
+      l.gain.gain.linearRampToValueAtTime(vol, a.currentTime + 0.15);
+      l.src.connect(l.gain).connect(a.destination);
+      l.src.start();
+    });
+  } else if (cur) {
+    loops.delete(url);
+    const a = audio();
+    if (!a || !cur.src || !cur.gain) return;
+    const t = a.currentTime;
+    cur.gain.gain.cancelScheduledValues(t);
+    cur.gain.gain.setValueAtTime(cur.gain.gain.value, t);
+    cur.gain.gain.linearRampToValueAtTime(0, t + 0.3);
+    cur.src.stop(t + 0.32);
+  }
+}
+
 type Wave = OscillatorType;
 function tone(freq: number, dur: number, type: Wave, vol: number, slide = 0, delay = 0): void {
   const a = audio();
@@ -94,9 +132,13 @@ function noise(dur: number, vol: number): void {
 }
 
 export const sfx = {
-  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, screamUrl, explosionUrl].forEach((u) => void preload(u)),
+  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, screamUrl, explosionUrl, bellsUrl].forEach((u) => void preload(u)),
   death: () => sample(deathUrl, 0.9),
-  toggleMute: () => (muted = !muted),
+  toggleMute: () => {
+    muted = !muted;
+    if (muted) [...loops.keys()].forEach((u) => setLoop(u, false, 0));
+    return muted;
+  },
   isMuted: () => muted,
   jump: () => tone(320, 0.12, 'square', 0.05, 240),
   punch: () => tone(140, 0.08, 'square', 0.06, -60),
@@ -122,6 +164,8 @@ export const sfx = {
   checkpoint: () => [784, 988].forEach((f, i) => tone(f, 0.12, 'square', 0.05, 0, i * 0.1)),
   beaconScream: () => sample(screamUrl, 0.9),
   beaconExplode: () => sample(explosionUrl, 0.9),
+  /** Sleigh bells loop while `on` (Beacon in the air). */
+  bells: (on: boolean) => setLoop(bellsUrl, on, 0.5),
   bossRoar: () => tone(110, 0.6, 'sawtooth', 0.08, -60),
   beam: () => tone(1500, 0.5, 'sine', 0.04, 400),
   clear: () => [523, 659, 784, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'square', 0.05, 0, i * 0.12)),

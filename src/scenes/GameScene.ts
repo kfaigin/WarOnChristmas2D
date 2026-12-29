@@ -367,8 +367,9 @@ export class GameScene extends Phaser.Scene {
       let used = false;
       for (const e of [...this.enemies, ...(this.bossActive ? [this.boss] : [])]) {
         if (e.alive && Phaser.Geom.Intersects.RectangleToRectangle(r, bodyRect(e.body))) {
-          e.takeHit(TUNING.candle.damage, s.x);
-          floatText(this, e.x, e.body.top, `${TUNING.candle.damage}`, '#ffa94d');
+          const dmg = TUNING.candle.damage * (e.isBoss ? TUNING.rangedBossMult : 1);
+          e.takeHit(dmg, s.x);
+          floatText(this, e.x, e.body.top, `${dmg}`, '#ffa94d');
           used = true;
           break;
         }

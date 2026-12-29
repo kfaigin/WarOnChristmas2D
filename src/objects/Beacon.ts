@@ -49,6 +49,12 @@ export class Beacon extends Enemy {
     this.setDepth(14);
     this.setFlipX(true);
     this.beamGfx = scene.add.graphics().setDepth(30);
+    const silence = () => sfx.bells(false);
+    scene.events.on('pause', silence);
+    scene.events.once('shutdown', () => {
+      scene.events.off('pause', silence);
+      silence();
+    });
   }
 
   get enraged(): boolean {
@@ -74,6 +80,7 @@ export class Beacon extends Enemy {
     this.setVelocity(0, 0);
     this.body.setAllowGravity(true);
     this.beamGfx.clear();
+    sfx.bells(false);
   }
 
   /** Beacon only takes one stomp at a time; returns false if this stomp should glance off. */
@@ -166,6 +173,7 @@ export class Beacon extends Enemy {
 
   tick(time: number): void {
     if (!this.alive || this.state === 'dormant') return;
+    sfx.bells(this.state === 'fly' || this.state === 'land');
     const g = this.beamGfx;
     g.clear();
     switch (this.state) {
@@ -313,6 +321,7 @@ export class Beacon extends Enemy {
   /** Death: collapse while screaming, then explode once the scream ends. */
   protected defeat(): void {
     this.alive = false;
+    sfx.bells(false);
     this.state = 'dead';
     this.beamGfx.clear();
     this.clearTint();
