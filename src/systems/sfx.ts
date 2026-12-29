@@ -1,3 +1,5 @@
+import deathUrl from '../assets/audio/death.mp3';
+
 let ctx: AudioContext | null = null;
 let muted = false;
 
@@ -11,6 +13,32 @@ function audio(): AudioContext | null {
   }
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
+}
+
+const samples = new Map<string, Promise<AudioBuffer | null>>();
+
+/** Fetch and decode a sample once, ahead of time so it plays without delay. */
+function preload(url: string): Promise<AudioBuffer | null> {
+  const a = audio();
+  if (!a) return Promise.resolve(null);
+  if (!samples.has(url)) {
+    samples.set(url, fetch(url).then((r) => r.arrayBuffer()).then((b) => a.decodeAudioData(b)).catch(() => null));
+  }
+  return samples.get(url)!;
+}
+
+function sample(url: string, vol: number): void {
+  if (muted) return;
+  void preload(url).then((buf) => {
+    const a = audio();
+    if (!a || !buf || muted) return;
+    const src = a.createBufferSource();
+    const gn = a.createGain();
+    gn.gain.value = vol;
+    src.buffer = buf;
+    src.connect(gn).connect(a.destination);
+    src.start();
+  });
 }
 
 type Wave = OscillatorType;
@@ -45,7 +73,8 @@ function noise(dur: number, vol: number): void {
 }
 
 export const sfx = {
-  unlock: () => audio(),
+  unlock: () => void preload(deathUrl),
+  death: () => sample(deathUrl, 0.9),
   toggleMute: () => (muted = !muted),
   isMuted: () => muted,
   jump: () => tone(320, 0.12, 'square', 0.05, 240),

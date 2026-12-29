@@ -483,13 +483,12 @@ export class GameScene extends Phaser.Scene {
   playerDied(): void {
     const p = this.player;
     if (p.dead) return;
-    burst(this, p.x, Math.min(p.y, this.level.height - 10), 1.2);
-    sfx.burst();
-    p.die();
-    this.time.delayedCall(1200, () => {
+    sfx.death();
+    p.die(1800);
+    this.time.delayedCall(2100, () => {
       if (this.bossActive) this.endBossFight(false);
       p.respawn(this.respawn.x, this.respawn.y);
-    this.enemyShots.clear(true, true);
+      this.enemyShots.clear(true, true);
     });
   }
 
