@@ -55,6 +55,7 @@ export class GameScene extends Phaser.Scene {
   private solids!: Phaser.Physics.Arcade.StaticGroup;
   private oneWays!: Phaser.Physics.Arcade.StaticGroup;
   private shots!: Phaser.Physics.Arcade.Group;
+  private enemyShots!: Phaser.Physics.Arcade.Group;
   private gate!: Phaser.Physics.Arcade.Image;
   private skyline!: Phaser.GameObjects.TileSprite;
   private respawn = { x: 0, y: 0 };
@@ -156,6 +157,7 @@ export class GameScene extends Phaser.Scene {
 
     // projectiles
     this.shots = this.physics.add.group({ allowGravity: false });
+    this.enemyShots = this.physics.add.group();
 
     // collisions
     const canLand = () => this.time.now >= this.player.dropUntil;
@@ -167,6 +169,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.boss, this.solids);
     this.physics.add.collider(this.boss, this.gate);
     this.physics.add.collider(this.shots, this.solids, (s) => s.destroy());
+    this.physics.add.collider(this.enemyShots, this.solids, (s) => s.destroy());
 
     cam.startFollow(this.player, true, 0.12, 0.12);
     this.controls = new Controls(this);
@@ -210,6 +213,7 @@ export class GameScene extends Phaser.Scene {
       if (!this.bossActive && !this.bossDefeated && p.x > this.level.arena.triggerX) this.startBossFight();
     }
     this.updateShots(time);
+    this.updateEnemyShots(time, delta);
 
     // camera look-ahead in facing direction
     this.lookAhead = Phaser.Math.Linear(this.lookAhead, -p.facing * 48, 0.04);
@@ -304,6 +308,38 @@ export class GameScene extends Phaser.Scene {
     s.setData('born', this.time.now);
     (s.body as Phaser.Physics.Arcade.Body).setSize(6 * ART, 4 * ART);
     sfx.shoot();
+  }
+
+  /** Lobs a spinning candy cane on an arc that lands at (tx, ty). */
+  throwCandyCane(x: number, y: number, tx: number, ty: number): void {
+    const t = TUNING.elf;
+    const g = this.physics.world.gravity.y * 0.5;
+    const flight = Phaser.Math.Clamp(Math.abs(tx - x) / t.caneSpeed, 0.35, 1.1);
+    const s = this.enemyShots.create(x, y, 'shot_candycane') as Phaser.Physics.Arcade.Image;
+    s.setScale(1 / ART).setDepth(18);
+    const b = s.body as Phaser.Physics.Arcade.Body;
+    b.setSize(5 * ART, 5 * ART).setGravityY(-g);
+    s.setVelocity((tx - x) / flight, (ty - y) / flight - 0.5 * g * flight);
+    s.setData('born', this.time.now);
+    sfx.shoot();
+  }
+
+  private updateEnemyShots(time: number, delta: number): void {
+    const p = this.player;
+    const pr = p.dead ? null : bodyRect(p.body);
+    for (const obj of this.enemyShots.getChildren().slice()) {
+      const s = obj as Phaser.Physics.Arcade.Image;
+      if (!s.active) continue;
+      s.rotation += (Math.sign(s.body!.velocity.x) || 1) * delta * 0.014;
+      if (time - (s.getData('born') as number) > 3000 || s.y > this.level.height + 40) {
+        s.destroy();
+        continue;
+      }
+      if (pr && Phaser.Geom.Intersects.RectangleToRectangle(s.getBounds(), pr)) {
+        p.hurt(TUNING.elf.cane, s.x);
+        s.destroy();
+      }
+    }
   }
 
   private updateShots(time: number): void {
@@ -433,6 +469,7 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(1200, () => {
       if (this.bossActive) this.endBossFight(false);
       p.respawn(this.respawn.x, this.respawn.y);
+    this.enemyShots.clear(true, true);
     });
   }
 
