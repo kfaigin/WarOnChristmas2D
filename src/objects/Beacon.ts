@@ -91,7 +91,7 @@ export class Beacon extends Enemy {
     this.setAngle(0);
     this.face(dir);
     this.setTexture('beacon_rear');
-    p.bucked(dir);
+    p.bucked(this.scene.towardArenaCenter(p.x));
     this.scene.cameras.main.shake(150, 0.005);
     sfx.bossRoar();
   }
