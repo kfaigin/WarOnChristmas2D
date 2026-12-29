@@ -72,7 +72,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setScale(TUNING.monkey.scale / ART);
     sfx.monkey();
     this.scene.cameras.main.shake(300, 0.005);
-    this.scene.events.emit('toast', 'GIANT MONKEY MODE!', '#ffd43b');
+    this.scene.events.emit('toast', "Darwin's theory of evolution activated!", '#ffd43b');
   }
 
   private endMonkey(): void {
