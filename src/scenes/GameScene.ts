@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ART, TUNING, ZOOM } from '../config';
+import { ART, HOUSE_RES, TUNING, ZOOM } from '../config';
 import { generateHouse, HOUSE_STYLES } from '../art/scenery';
 import { buildSuburbs, LevelDef, PickupDef } from '../levels/suburbs';
 import { Player } from '../objects/Player';
@@ -98,7 +98,7 @@ export class GameScene extends Phaser.Scene {
     allHouses.forEach((h, i) => {
       const style = HOUSE_STYLES[h.tier][i % 2];
       generateHouse(this, h.key, h.w, h.wallTop, h.peak, h.floors, style, 100 + i);
-      this.add.image(h.x, G, h.key).setOrigin(0, 1).setScale(1 / ART).setDepth(h.key === 'house_arena' ? 1 : 2);
+      this.add.image(h.x, G, h.key).setOrigin(0, 1).setScale(1 / HOUSE_RES).setDepth(h.key === 'house_arena' ? 1 : 2);
     });
 
     // terrain

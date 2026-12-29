@@ -4,6 +4,8 @@ export const GAME_H = 1080;
 export const ZOOM = 4;
 /** Art textures are drawn at ART pixels per world unit; sprites are scaled by 1/ART. */
 export const ART = 8;
+/** Code-drawn houses only need to match the 4 screen px per world unit at 1080p. */
+export const HOUSE_RES = 4;
 /** Menus and HUD are laid out on a 960x540 grid. */
 export const UI_ZOOM = 2;
 /** Fredoka is narrower than the old pixel font, so text sizes are scaled up. */
