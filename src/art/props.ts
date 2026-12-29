@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ART } from '../config';
+import { SCENERY_RES } from '../config';
 import { makeTex } from './draw';
 
 export type PropKind =
@@ -76,13 +76,13 @@ export function generateTiles(scene: Phaser.Scene): void {
     ctx.fillStyle = vgrad(ctx, 0, 16, ['#5a4536', '#4a3a2e', '#3e3027']);
     ctx.fillRect(0, 0, 16, 16);
     pebbles(ctx, 16, 16, 0, 11);
-  }, ART);
+  }, SCENERY_RES);
   makeTex(scene, 'tile_ground', 16, 16, ({ ctx }) => {
     ctx.fillStyle = vgrad(ctx, 0, 16, ['#6b5240', '#4f3d30', '#4a3a2e']);
     ctx.fillRect(0, 0, 16, 16);
     pebbles(ctx, 16, 16, 5, 3);
     snowCap(ctx, 16, 4);
-  }, ART);
+  }, SCENERY_RES);
   makeTex(scene, 'tile_porch', 16, 6, ({ ctx }) => {
     ctx.fillStyle = vgrad(ctx, 0, 6, ['#a8714a', '#8a5a3b', '#5c3a24']);
     ctx.fillRect(0, 0, 16, 6);
@@ -97,14 +97,14 @@ export function generateTiles(scene: Phaser.Scene): void {
       ctx.stroke();
     }
     snowCap(ctx, 16, 1.4);
-  }, ART);
+  }, SCENERY_RES);
   makeTex(scene, 'tile_balcony', 16, 6, ({ ctx }) => {
     ctx.fillStyle = vgrad(ctx, 0, 6, ['#ced4da', '#adb5bd', '#6c757d']);
     ctx.fillRect(0, 0, 16, 6);
     ctx.fillStyle = 'rgba(73,80,87,0.6)';
     for (const x of [2, 6, 10, 14]) ctx.fillRect(x, 2.2, 0.6, 3);
     snowCap(ctx, 16, 1.4);
-  }, ART);
+  }, SCENERY_RES);
   makeTex(scene, 'tile_roof', 16, 8, ({ ctx }) => {
     ctx.fillStyle = vgrad(ctx, 0, 8, ['#7a3535', '#6b2f2f', '#4c1f1f']);
     ctx.fillRect(0, 0, 16, 8);
@@ -120,7 +120,7 @@ export function generateTiles(scene: Phaser.Scene): void {
       }
     }
     snowCap(ctx, 16, 2.4);
-  }, ART);
+  }, SCENERY_RES);
   makeTex(scene, 'tile_hedge', 16, 10, ({ ctx }) => {
     const leaves = ['#1f6f32', '#2b8a3e', '#37b24d'];
     let k = 5;
@@ -145,7 +145,7 @@ export function generateTiles(scene: Phaser.Scene): void {
       ctx.fill();
     }
     snowCap(ctx, 16, 2.8);
-  }, ART);
+  }, SCENERY_RES);
   makeTex(scene, 'gate', 12, 96, ({ ctx }) => {
     ctx.fillStyle = 'rgba(20,24,28,0.85)';
     ctx.fillRect(0, 0, 12, 96);
@@ -164,7 +164,7 @@ export function generateTiles(scene: Phaser.Scene): void {
     for (let y = 4; y < 96; y += 16) ctx.fillRect(0, y, 12, 1.2);
     ctx.fillStyle = '#c92a2a';
     ctx.fillRect(0, 0, 12, 1.5);
-  }, ART);
+  }, SCENERY_RES);
   makeTex(scene, 'spark', 2, 2, ({ ctx }) => softDot(ctx, 2), 4);
   makeTex(scene, 'snowflake', 2, 2, ({ ctx }) => softDot(ctx, 2), 4);
   makeTex(scene, 'puff', 6, 6, ({ ctx }) => softDot(ctx, 6), 4);

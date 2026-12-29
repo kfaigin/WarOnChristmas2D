@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ART, HOUSE_RES, TUNING, ZOOM } from '../config';
+import { ART, GAME_H, GAME_W, SCENERY_RES, TUNING, ZOOM } from '../config';
 import { generateHouse, HOUSE_STYLES } from '../art/scenery';
 import { buildSuburbs, LevelDef, PickupDef } from '../levels/suburbs';
 import { Player } from '../objects/Player';
@@ -89,8 +89,8 @@ export class GameScene extends Phaser.Scene {
     cam.setZoom(ZOOM).setBounds(0, 0, L.width, L.height);
 
     // backdrop
-    this.add.image(960, 540, 'sky').setDisplaySize(480, 270).setScrollFactor(0).setDepth(-20);
-    this.skyline = this.add.tileSprite(960, 675, 480, 90, 'skyline').setOrigin(0.5, 1).setScrollFactor(0).setDepth(-19);
+    this.add.image(GAME_W / 2, GAME_H / 2, 'sky').setDisplaySize(480, 270).setScrollFactor(0).setDepth(-20);
+    this.skyline = this.add.tileSprite(GAME_W / 2, GAME_H / 2 + 135, 480, 90, 'skyline').setOrigin(0.5, 1).setScrollFactor(0).setDepth(-19);
     this.skyline.setTileScale(90 / this.textures.get('skyline').getSourceImage().height);
 
     // houses
@@ -98,20 +98,20 @@ export class GameScene extends Phaser.Scene {
     allHouses.forEach((h, i) => {
       const style = HOUSE_STYLES[h.tier][i % 2];
       generateHouse(this, h.key, h.w, h.wallTop, h.peak, h.floors, style, 100 + i);
-      this.add.image(h.x, G, h.key).setOrigin(0, 1).setScale(1 / HOUSE_RES).setDepth(h.key === 'house_arena' ? 1 : 2);
+      this.add.image(h.x, G, h.key).setOrigin(0, 1).setScale(1 / SCENERY_RES).setDepth(h.key === 'house_arena' ? 1 : 2);
     });
 
     // terrain
     this.solids = this.physics.add.staticGroup();
     this.oneWays = this.physics.add.staticGroup();
     for (const [x1, x2] of L.ground) {
-      const ts = this.add.tileSprite((x1 + x2) / 2, G + 32, x2 - x1, 64, 'tile_dirt').setTileScale(1 / ART).setDepth(6);
+      const ts = this.add.tileSprite((x1 + x2) / 2, G + 32, x2 - x1, 64, 'tile_dirt').setTileScale(1 / SCENERY_RES).setDepth(6);
       this.solids.add(ts);
-      this.add.tileSprite((x1 + x2) / 2, G + 8, x2 - x1, 16, 'tile_ground').setTileScale(1 / ART).setDepth(6);
+      this.add.tileSprite((x1 + x2) / 2, G + 8, x2 - x1, 16, 'tile_ground').setTileScale(1 / SCENERY_RES).setDepth(6);
     }
     for (const p of L.platforms) {
       const [key, th] = PLATFORM_TEX[p.kind];
-      const ts = this.add.tileSprite((p.x1 + p.x2) / 2, p.y + th / 2, p.x2 - p.x1, th, key).setTileScale(1 / ART).setDepth(5);
+      const ts = this.add.tileSprite((p.x1 + p.x2) / 2, p.y + th / 2, p.x2 - p.x1, th, key).setTileScale(1 / SCENERY_RES).setDepth(5);
       this.oneWays.add(ts);
       const b = ts.body as Phaser.Physics.Arcade.StaticBody;
       b.checkCollision.down = false;
@@ -151,7 +151,7 @@ export class GameScene extends Phaser.Scene {
     this.player = new Player(this, L.start.x, L.start.y);
     for (const def of L.elves) this.enemies.push(new Elf(this, def));
     this.boss = new Beacon(this, L.arena.bossX, G - 22);
-    this.gate = this.physics.add.staticImage(L.arena.x1 + 6, G - 48, 'gate').setDepth(9).setScale(1 / ART).refreshBody();
+    this.gate = this.physics.add.staticImage(L.arena.x1 + 6, G - 48, 'gate').setDepth(9).setScale(1 / SCENERY_RES).refreshBody();
     this.gate.disableBody(false, true);
 
     // projectiles

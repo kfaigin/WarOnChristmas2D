@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { HOUSE_RES } from '../config';
+import { SCENERY_RES } from '../config';
 import { makeTex, seeded } from './draw';
 
 export interface HouseStyle {
@@ -256,5 +256,5 @@ export function generateHouse(
     ctx.fillRect(dx + 14.2, h - 21, 1.6, 2.2);
     // string lights along the eaves
     bulbs(ctx, 1, w - 1, wallY + 1.2, 1.4, rnd);
-  }, HOUSE_RES);
+  }, SCENERY_RES);
 }

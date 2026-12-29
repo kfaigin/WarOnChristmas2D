@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ART, FONT, FONT_SCALE, UI_ZOOM } from '../config';
+import { FONT, FONT_SCALE, SCENERY_RES, UI_ZOOM } from '../config';
 import { sfx } from '../systems/sfx';
 
 export interface MenuItem {
@@ -67,7 +67,7 @@ export function backdrop(scene: Phaser.Scene): void {
     .tileSprite(480, 540, 960, 180, 'skyline')
     .setOrigin(0.5, 1)
     .setTileScale(180 / scene.textures.get('skyline').getSourceImage().height);
-  scene.add.tileSprite(480, 540, 960, 32, 'tile_ground').setOrigin(0.5, 1).setTileScale(2 / ART);
+  scene.add.tileSprite(480, 540, 960, 32, 'tile_ground').setOrigin(0.5, 1).setTileScale(2 / SCENERY_RES);
   snow(scene);
 }
 
