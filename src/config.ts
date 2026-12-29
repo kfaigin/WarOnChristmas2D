@@ -1,7 +1,14 @@
-export const GAME_W = 960;
-export const GAME_H = 540;
-export const ZOOM = 2;
-export const FONT = '"Press Start 2P", monospace';
+export const GAME_W = 1920;
+export const GAME_H = 1080;
+/** Camera zoom: the world view stays 480x270 units. */
+export const ZOOM = 4;
+/** Art textures are drawn at ART pixels per world unit; sprites are scaled by 1/ART. */
+export const ART = 8;
+/** Menus and HUD are laid out on a 960x540 grid. */
+export const UI_ZOOM = 2;
+/** Fredoka is narrower than the old pixel font, so text sizes are scaled up. */
+export const FONT_SCALE = 1.4;
+export const FONT = '"Fredoka", "Arial Rounded MT Bold", sans-serif';
 
 export const TUNING = {
   gravity: 900,

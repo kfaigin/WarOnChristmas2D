@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { FONT, TUNING } from '../config';
+import { ART, FONT, FONT_SCALE, TUNING, UI_ZOOM } from '../config';
 import { GameState } from '../systems/GameState';
-import { snow } from './menu';
+import { snow, uiCam } from './menu';
 import type { GameScene } from './GameScene';
 
 export class HudScene extends Phaser.Scene {
@@ -17,12 +17,13 @@ export class HudScene extends Phaser.Scene {
   }
 
   create(): void {
+    uiCam(this);
     this.game_ = this.scene.get('Game') as GameScene;
     snow(this);
     this.g = this.add.graphics();
     const t = (key: string, x: number, y: number, size = 8, color = '#ffffff', ox = 0) =>
       (this.texts[key] = this.add
-        .text(x, y, '', { fontFamily: FONT, fontSize: `${size}px`, color, stroke: '#000000', strokeThickness: 3 })
+        .text(x, y, '', { fontFamily: FONT, resolution: UI_ZOOM, fontSize: `${size * FONT_SCALE}px`, color, stroke: '#000000', strokeThickness: 3 })
         .setOrigin(ox, 0));
     t('hp', 16, 14);
     t('meter', 16, 42, 8, '#ffd43b');
@@ -31,9 +32,9 @@ export class HudScene extends Phaser.Scene {
     t('boss', 944, 56, 8, '#ffffff', 1);
     t('power', 60, 78, 8, '#ffd43b');
     t('bossName', 480, 488, 8, '#ffd43b', 0.5);
-    this.powerIcon = this.add.image(36, 84, 'pickup_menorah').setScale(2).setVisible(false);
+    this.powerIcon = this.add.image(36, 84, 'pickup_menorah').setScale(2 / ART).setVisible(false);
     this.toast = this.add
-      .text(480, 120, '', { fontFamily: FONT, fontSize: '16px', color: '#ffffff', stroke: '#000000', strokeThickness: 5, align: 'center' })
+      .text(480, 120, '', { fontFamily: FONT, resolution: UI_ZOOM, fontSize: `${16 * FONT_SCALE}px`, color: '#ffffff', stroke: '#000000', strokeThickness: 5, align: 'center' })
       .setOrigin(0.5)
       .setAlpha(0);
     this.game_.events.on('toast', this.showToast, this);
@@ -42,7 +43,7 @@ export class HudScene extends Phaser.Scene {
 
   private showToast(text: string, color = '#ffffff', ms = 1800): void {
     this.toastTween?.stop();
-    this.toast.setText(text).setColor(color).setAlpha(1).setFontSize(text.length > 28 ? 10 : 16);
+    this.toast.setText(text).setColor(color).setAlpha(1).setFontSize((text.length > 28 ? 10 : 16) * FONT_SCALE);
     this.toastTween = this.tweens.add({ targets: this.toast, alpha: 0, delay: ms, duration: 400 });
   }
 

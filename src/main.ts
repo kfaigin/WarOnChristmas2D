@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import '@fontsource/press-start-2p/400.css';
+import '@fontsource/fredoka/600.css';
 import { GAME_H, GAME_W, TUNING } from './config';
 import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
@@ -10,7 +10,7 @@ import { ContinueScene } from './scenes/ContinueScene';
 
 async function start(): Promise<void> {
   try {
-    await document.fonts.load('16px "Press Start 2P"');
+    await document.fonts.load('600 16px "Fredoka"');
   } catch {
     /* fall back to monospace */
   }
@@ -21,8 +21,7 @@ async function start(): Promise<void> {
     width: GAME_W,
     height: GAME_H,
     backgroundColor: '#05070f',
-    pixelArt: true,
-    roundPixels: true,
+    antialias: true,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     input: { gamepad: true },
     physics: {

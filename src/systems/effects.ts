@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FONT } from '../config';
+import { FONT, FONT_SCALE, ZOOM } from '../config';
 
 const TINSEL = [0xffd43b, 0xe9ecef, 0xfab005, 0xced4da];
 const LIGHTS = [0xff4d4d, 0x51cf66, 0x4dabf7, 0xffd43b, 0xf783ac];
@@ -42,9 +42,9 @@ export function chips(scene: Phaser.Scene, x: number, y: number, colors: number[
 
 export function floatText(scene: Phaser.Scene, x: number, y: number, text: string, color = '#ffffff'): void {
   const t = scene.add
-    .text(x, y, text, { fontFamily: FONT, fontSize: '8px', color, stroke: '#000000', strokeThickness: 2 })
+    .text(x, y, text, { fontFamily: FONT, fontSize: `${8 * FONT_SCALE}px`, color, stroke: '#000000', strokeThickness: 2 })
     .setOrigin(0.5, 1)
-    .setResolution(2)
+    .setResolution(ZOOM)
     .setDepth(60);
   scene.tweens.add({ targets: t, y: y - 22, alpha: 0, duration: 900, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
 }

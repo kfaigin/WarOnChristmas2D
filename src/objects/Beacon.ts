@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TUNING } from '../config';
+import { ART, TUNING } from '../config';
 import { Enemy } from './Enemy';
 import { burst } from '../systems/effects';
 import { sfx } from '../systems/sfx';
@@ -28,7 +28,7 @@ export class Beacon extends Enemy {
     this.homeY = y;
     this.isBoss = true;
     this.contactDamage = TUNING.beacon.contact;
-    this.body.setSize(38, 28).setOffset(5, 12);
+    this.body.setSize(38 * ART, 28 * ART).setOffset(9 * ART, 12 * ART);
     this.setCollideWorldBounds(true);
     this.setDepth(14);
     this.setFlipX(true);

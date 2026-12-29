@@ -1,4 +1,4 @@
-import { TUNING } from '../config';
+import { ART, TUNING } from '../config';
 import { Enemy } from './Enemy';
 import type { GameScene } from '../scenes/GameScene';
 
@@ -12,7 +12,7 @@ export class Reindeer extends Enemy {
     super(scene, x, y, 'deer_0', TUNING.reindeer.health);
     this.dir = dir;
     this.contactDamage = TUNING.reindeer.contact;
-    this.body.setSize(16, 10).setOffset(2, 4);
+    this.body.setSize(16 * ART, 10 * ART).setOffset(4 * ART, 4 * ART);
     this.setFlipX(dir < 0);
     this.setDepth(15);
     this.play('deer_run');

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TUNING } from '../config';
+import { ART, TUNING } from '../config';
 import { Enemy } from './Enemy';
 import type { GameScene } from '../scenes/GameScene';
 import type { ElfDef } from '../levels/suburbs';
@@ -23,8 +23,8 @@ export class Elf extends Enemy {
     this.minX = def.minX;
     this.maxX = def.maxX;
     this.contactDamage = t.contact;
-    this.setScale(def.scale);
-    this.body.setSize(8, 14).setOffset(4, 2);
+    this.setScale(def.scale / ART);
+    this.body.setSize(8 * ART, 14 * ART).setOffset(10 * ART, 2 * ART);
     this.setDepth(15);
     this.dir = Math.random() > 0.5 ? 1 : -1;
     this.play(`elf${this.variant}_walk`);
@@ -35,8 +35,8 @@ export class Elf extends Enemy {
     if (time < this.stunUntil) return;
     const player = this.scene.player;
     const dx = player.x - this.x;
-    const reach = 14 * this.scaleX + 10;
-    const sameLevel = Math.abs(player.body.bottom - this.body.bottom) < 14 * this.scaleY;
+    const reach = 14 * this.sz + 10;
+    const sameLevel = Math.abs(player.body.bottom - this.body.bottom) < 14 * this.sz;
 
     switch (this.mode) {
       case 'patrol': {
@@ -64,7 +64,7 @@ export class Elf extends Enemy {
           this.mode = 'swipe';
           this.modeUntil = time + 180;
           this.setTexture(`elf${this.variant}_swipe`);
-          const w = 14 * this.scaleX;
+          const w = 14 * this.sz;
           const rect = new Phaser.Geom.Rectangle(
             this.dir > 0 ? this.x : this.x - w,
             this.body.top,

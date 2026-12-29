@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { createMenu, label } from './menu';
+import { createMenu, label, uiCam } from './menu';
 
 export class PauseScene extends Phaser.Scene {
   constructor() {
@@ -7,6 +7,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   create(): void {
+    uiCam(this);
     this.add.rectangle(480, 270, 960, 540, 0x000000, 0.6);
     label(this, 480, 150, 'PAUSED', 32, '#ffd43b');
     const resume = () => {

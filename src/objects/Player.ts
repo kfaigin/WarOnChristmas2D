@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TUNING } from '../config';
+import { ART, TUNING } from '../config';
 import { GameState } from '../systems/GameState';
 import { sfx } from '../systems/sfx';
 import type { Controls } from '../systems/Controls';
@@ -31,11 +31,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, 'p_idle0');
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.body.setSize(8, 20).setOffset(4, 4);
+    this.setScale(1 / ART);
+    this.body.setSize(8 * ART, 20 * ART).setOffset(12 * ART, 4 * ART);
     this.body.setMaxVelocityY(620);
     this.setCollideWorldBounds(true);
     this.setDepth(20);
     this.health = this.maxHealth;
+  }
+
+  /** Size relative to the normal character (2 while a giant monkey). */
+  get sz(): number {
+    return this.scaleX * ART;
   }
 
   get maxHealth(): number {
@@ -63,7 +69,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private startMonkey(): void {
     this.monkeyUntil = this.scene.time.now + TUNING.monkey.duration;
     this.y -= 12;
-    this.setScale(TUNING.monkey.scale);
+    this.setScale(TUNING.monkey.scale / ART);
     sfx.monkey();
     this.scene.cameras.main.shake(300, 0.005);
     this.scene.events.emit('toast', 'GIANT MONKEY MODE!', '#ffd43b');
@@ -72,7 +78,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private endMonkey(): void {
     this.monkeyUntil = 0;
     this.meter = 0;
-    this.setScale(1);
+    this.setScale(1 / ART);
   }
 
   hurt(dmg: number, fromX: number, knockback = true): void {
@@ -95,7 +101,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   respawn(x: number, y: number): void {
-    if (this.isMonkey || this.scaleX !== 1) this.setScale(1);
+    if (this.isMonkey || this.sz !== 1) this.setScale(1 / ART);
     this.monkeyUntil = 0;
     this.meter = 0;
     this.health = this.maxHealth;
@@ -109,7 +115,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   die(): void {
     this.dead = true;
-    if (this.scaleX !== 1) this.setScale(1);
+    if (this.sz !== 1) this.setScale(1 / ART);
     this.monkeyUntil = 0;
     this.disableBody(true, true);
   }
@@ -164,7 +170,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.punchUntil = time + 140;
         this.nextPunch = time + T.punchCooldown;
         sfx.punch();
-        const reach = 14 * this.scaleX;
+        const reach = 14 * this.sz;
         const r = new Phaser.Geom.Rectangle(
           this.facing > 0 ? this.x : this.x - reach,
           this.body.top + 2,
@@ -201,7 +207,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.nextShot = time + TUNING.candle.cooldown;
       const aim = c.aim ?? new Phaser.Math.Vector2(this.facing, 0);
       if (Math.abs(aim.x) > 0.2) this.facing = Math.sign(aim.x);
-      this.scene.fireCandle(this.x + this.facing * 6 * this.scaleX, this.body.top + 9 * this.scaleY, aim);
+      this.scene.fireCandle(this.x + this.facing * 6 * this.sz, this.body.top + 9 * this.sz, aim);
     }
     if (c.switchPressed) this.scene.switchPower();
 
@@ -225,8 +231,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.stomping = false;
     sfx.stomp();
     this.scene.cameras.main.shake(120, this.isMonkey ? 0.01 : 0.005);
-    const w = 44 * this.scaleX;
-    const r = new Phaser.Geom.Rectangle(this.x - w / 2, this.body.bottom - 14 * this.scaleY, w, 14 * this.scaleY + 16);
+    const w = 44 * this.sz;
+    const r = new Phaser.Geom.Rectangle(this.x - w / 2, this.body.bottom - 14 * this.sz, w, 14 * this.sz + 16);
     this.scene.playerHit(r, TUNING.player.stomp * this.damageMult, true, this.stompHits);
     this.scene.stompDust(this.x, this.body.bottom);
   }

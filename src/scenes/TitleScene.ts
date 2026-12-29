@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { version } from '../../package.json';
 import { GameState } from '../systems/GameState';
-import { backdrop, createMenu, label, MenuItem } from './menu';
+import { ART } from '../config';
+import { backdrop, createMenu, label, MenuItem, uiCam } from './menu';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -9,14 +10,15 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    uiCam(this);
     backdrop(this);
     label(this, 480, 70, 'WAR ON', 32, '#e03131');
     label(this, 480, 116, 'CHRISTMAS', 48, '#51cf66');
     label(this, 480, 160, 'A side-scrolling parody', 8, '#ced4da');
 
-    this.add.sprite(230, 470, 'p_idle0').setScale(5).setOrigin(0.5, 1).play('p_idle');
-    this.add.image(740, 470, 'beacon_idle').setScale(3).setOrigin(0.5, 1).setFlipX(true);
-    this.add.sprite(640, 470, 'elf0_walk0').setScale(3).setOrigin(0.5, 1).setFlipX(true).play('elf0_walk');
+    this.add.sprite(230, 470, 'p_idle0').setScale(5 / ART).setOrigin(0.5, 1).play('p_idle');
+    this.add.image(740, 470, 'beacon_idle').setScale(3 / ART).setOrigin(0.5, 1).setFlipX(true);
+    this.add.sprite(640, 470, 'elf0_walk0').setScale(3 / ART).setOrigin(0.5, 1).setFlipX(true).play('elf0_walk');
 
     const items: MenuItem[] = [];
     const hasSave = GameState.hasSave();
