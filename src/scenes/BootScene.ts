@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { createAnimations } from '../art/characters';
 import { loadArt } from '../art/images';
 import { generateTiles } from '../art/props';
+import { makeGlowTextures } from '../art/glow';
 import { GameState } from '../systems/GameState';
 
 export class BootScene extends Phaser.Scene {
@@ -22,6 +23,8 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     createAnimations(this);
     generateTiles(this);
+    const elfFrames = [0, 1, 2].flatMap((v) => ['walk0', 'walk1', 'walk2', 'walk3', 'windup', 'swipe'].map((f) => `elf${v}_${f}`));
+    makeGlowTextures(this, elfFrames, '#fff176', 8, 5);
     GameState.load();
     this.scene.start('Title');
   }

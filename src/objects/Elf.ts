@@ -16,6 +16,8 @@ export class Elf extends Enemy {
   private minX: number;
   private maxX: number;
   private variant: number;
+  private glow: Phaser.GameObjects.Image;
+  private glowPhase = Math.random() * Math.PI * 2;
 
   constructor(scene: GameScene, def: ElfDef) {
     const t = TUNING.elf;
@@ -30,6 +32,24 @@ export class Elf extends Enemy {
     this.setDepth(15);
     this.dir = Math.random() > 0.5 ? 1 : -1;
     this.play(`elf${this.variant}_walk`);
+    this.glow = scene.add.image(this.x, this.y, `${this.texture.key}_glow`).setDepth(14);
+    scene.events.on('postupdate', this.syncGlow, this);
+    this.once(Phaser.GameObjects.Events.DESTROY, () => scene.events.off('postupdate', this.syncGlow, this));
+  }
+
+  /** Magical pulsing halo so elves stand out against the busy, festive scenery. Synced after physics moves the elf. */
+  private syncGlow(time: number): void {
+    const g = this.glow;
+    g.setVisible(this.visible);
+    if (!this.visible) return;
+    g.setTexture(`${this.texture.key}_glow`).setPosition(this.x, this.y).setScale(this.scaleX).setFlipX(this.flipX);
+    g.setAlpha(0.6 + 0.4 * Math.sin(time / 260 + this.glowPhase));
+  }
+
+  protected defeat(): void {
+    super.defeat();
+    this.scene.events.off('postupdate', this.syncGlow, this);
+    this.glow.destroy();
   }
 
   tick(time: number): void {
