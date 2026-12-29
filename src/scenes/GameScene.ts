@@ -176,6 +176,9 @@ export class GameScene extends Phaser.Scene {
 
     cam.startFollow(this.player, true, 0.12, 0.12);
     this.controls = new Controls(this);
+    // Testing shortcut: type G O T O to warp to the last checkpoint before Beacon's arena.
+    this.input.keyboard!.createCombo('GOTO', { resetOnMatch: true, maxKeyDelay: 1500 });
+    this.input.keyboard!.on('keycombomatch', () => this.warpToLastCheckpoint());
 
     this.scene.launch('Hud');
     this.time.delayedCall(300, () => this.events.emit('toast', L.name.toUpperCase(), '#ffffff', 2200));
@@ -455,6 +458,13 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private warpToLastCheckpoint(): void {
+    const cp = this.checkpoints[this.checkpoints.length - 1];
+    if (!cp || this.bossActive || this.player.dead) return;
+    this.player.body.reset(cp.x, cp.y - 20);
+    this.events.emit('toast', 'WARPED TO LAST CHECKPOINT', '#74c0fc', 1500);
+  }
+
   private updateCheckpoints(): void {
     const p = this.player;
     // Passing a checkpoint at any height (e.g. jumping over it) counts; respawn only ever moves forward.
@@ -521,14 +531,16 @@ export class GameScene extends Phaser.Scene {
     body.updateCenter();
   }
 
+  /** Baby reindeer pop out of Beacon one at a time and run at the player. */
   spawnReindeer(n: number): void {
-    const a = this.level.arena;
-    const fromLeft = this.player.x > (a.x1 + a.x2) / 2;
     for (let i = 0; i < n; i++) {
       this.time.delayedCall(i * 450, () => {
-        if (!this.bossActive) return;
-        const x = fromLeft ? a.x1 + 24 : a.x2 - 12;
-        const r = new Reindeer(this, x, this.level.groundY - 10, fromLeft ? 1 : -1);
+        if (!this.bossActive || !this.boss.alive) return;
+        const b = this.boss;
+        const dir = Math.sign(this.player.x - b.x) || 1;
+        const r = new Reindeer(this, b.x + dir * 8, b.body.bottom - 10, dir);
+        r.setVelocityY(-160);
+        burst(this, r.x, r.y, 0.4);
         this.physics.add.collider(r, this.solids);
         this.physics.add.collider(r, this.gate);
         this.enemies.push(r);
