@@ -14,7 +14,14 @@ export class TitleScene extends Phaser.Scene {
     backdrop(this);
     label(this, 480, 70, 'WAR ON', 32, '#e03131');
     label(this, 480, 116, 'CHRISTMAS', 48, '#51cf66');
-    label(this, 480, 160, 'A side-scrolling parody', 8, '#ced4da');
+    label(
+      this,
+      480,
+      182,
+      'You are angry atheist! Maybe even antifa. Who knows?\nYour mission: destroy Christmas for all of the believers!',
+      10,
+      '#e9ecef',
+    );
 
     const ground = 540 - 30;
     this.add.sprite(230, ground, 'p_idle0').setScale(5 / ART).setOrigin(0.5, 1).play('p_idle');
