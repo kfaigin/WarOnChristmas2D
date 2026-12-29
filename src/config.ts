@@ -57,6 +57,8 @@ export const TUNING = {
   monkey: { duration: 8000, scale: 2, speedMult: 1.2, damageMult: 3, ramMinSpeed: 60, ramCooldown: 400, ramHurtMult: 0.25 },
   meter: { max: 100, perValue: 4 },
   candle: { damage: 15, speed: 380, cooldown: 280 },
+  /** Ranged weapons do this fraction of their damage to bosses. */
+  rangedBossMult: 0.5,
   grenade: { damage: 25, radius: 28 },
   quota: 0.8,
   minor: { health: 10, meterFill: 0.15 },
