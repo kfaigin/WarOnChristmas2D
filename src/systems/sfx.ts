@@ -15,6 +15,9 @@ const candleUrls = Object.values(
 const wreathUrls = Object.values(
   import.meta.glob('../assets/audio/wreath*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
 );
+const hurtUrls = Object.values(
+  import.meta.glob('../assets/audio/hurt*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
+);
 const elfDieUrls = Object.values(
   import.meta.glob('../assets/audio/elfdie*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
 );
@@ -132,7 +135,7 @@ function noise(dur: number, vol: number): void {
 }
 
 export const sfx = {
-  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, screamUrl, explosionUrl, bellsUrl].forEach((u) => void preload(u)),
+  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, screamUrl, explosionUrl, bellsUrl].forEach((u) => void preload(u)),
   death: () => sample(deathUrl, 0.9),
   toggleMute: () => {
     muted = !muted;
@@ -148,7 +151,7 @@ export const sfx = {
   },
   hit: () => tone(220, 0.07, 'sawtooth', 0.05, -120),
   breakProp: (kind: string) => sample(pick(breakPools[kind] ?? crashUrls), 0.6),
-  hurt: () => tone(180, 0.25, 'sawtooth', 0.07, -120),
+  hurt: () => sample(pick(hurtUrls), 0.7),
   pickup: () => {
     tone(660, 0.08, 'square', 0.05);
     tone(990, 0.12, 'square', 0.05, 0, 0.08);

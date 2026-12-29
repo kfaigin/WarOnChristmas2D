@@ -101,9 +101,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       const dir = Math.sign(this.x - fromX) || -this.facing;
       this.setVelocity(dir * 170, -200);
     }
-    sfx.hurt();
     this.scene.cameras.main.shake(120, 0.004);
-    if (this.health <= 0) {
+    // A lethal hit plays the death moan instead.
+    if (this.health > 0) sfx.hurt();
+    else {
       this.health = 0;
       this.scene.playerDied();
     }
