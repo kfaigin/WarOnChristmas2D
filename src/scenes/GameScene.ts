@@ -482,6 +482,9 @@ export class GameScene extends Phaser.Scene {
     const a = this.level.arena;
     this.bossActive = true;
     this.gate.enableBody(false, 0, 0, true, true);
+    // Arena walls are infinitely tall so knockback can't throw the player over the gate.
+    const left = (this.gate.body as Phaser.Physics.Arcade.StaticBody).right;
+    this.physics.world.setBounds(left, -200, a.x2 - left, this.level.height + 400);
     this.cameras.main.setBounds(a.x1, 0, a.x2 - a.x1, this.level.height);
     this.events.emit('toast', 'BEACON', '#ffd43b', 2000);
     this.boss.activate();
@@ -490,6 +493,7 @@ export class GameScene extends Phaser.Scene {
   private endBossFight(won: boolean): void {
     this.bossActive = false;
     this.gate.disableBody(false, true);
+    this.physics.world.setBounds(0, -200, this.level.width, this.level.height + 400);
     this.cameras.main.setBounds(0, 0, this.level.width, this.level.height);
     for (const e of this.enemies) if (e instanceof Reindeer && e.alive) e.takeHit(999, e.x);
     if (!won) this.boss.reset();
