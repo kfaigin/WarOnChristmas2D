@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ART } from '../config';
 import { burst } from '../systems/effects';
 import { sfx } from '../systems/sfx';
 import type { GameScene } from '../scenes/GameScene';
@@ -19,6 +20,12 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.maxHealth = health;
     scene.add.existing(this);
     scene.physics.add.existing(this);
+    this.setScale(1 / ART);
+  }
+
+  /** Size relative to the base art. */
+  get sz(): number {
+    return this.scaleX * ART;
   }
 
   /** Returns true if this hit defeated the enemy. */
@@ -42,7 +49,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   protected defeat(): void {
     this.alive = false;
-    burst(this.scene, this.x, this.y, this.isBoss ? 3 : Math.max(0.8, this.scaleX));
+    burst(this.scene, this.x, this.y, this.isBoss ? 3 : Math.max(0.8, this.sz));
     sfx.burst();
     this.disableBody(true, true);
   }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { backdrop, createMenu, label } from './menu';
+import { backdrop, createMenu, label, uiCam } from './menu';
 
 interface Stats {
   percent?: number;
@@ -16,6 +16,7 @@ export class ContinueScene extends Phaser.Scene {
   }
 
   create(stats: Stats): void {
+    uiCam(this);
     backdrop(this);
     this.cameras.main.fadeIn(400);
     label(this, 480, 70, 'THE SUBURBS', 24, '#ffffff');

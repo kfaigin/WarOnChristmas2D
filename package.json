@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/fredoka": "^6.0.0",
     "phaser": "^3.90.0"
   },
   "devDependencies": {

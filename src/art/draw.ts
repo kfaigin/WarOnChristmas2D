@@ -17,14 +17,16 @@ export function makeTex(
   w: number,
   h: number,
   draw: (g: Painter) => void,
+  res = 1,
 ): void {
   if (scene.textures.exists(key)) scene.textures.remove(key);
-  const tex = scene.textures.createCanvas(key, w, h)!;
+  const tex = scene.textures.createCanvas(key, Math.ceil(w * res), Math.ceil(h * res))!;
   const ctx = tex.getContext();
-  ctx.imageSmoothingEnabled = false;
+  ctx.scale(res, res);
+  const snap = res === 1 ? Math.round : (v: number) => v;
   const p: PxFn = (x, y, ww, hh, c) => {
     ctx.fillStyle = c;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh));
+    ctx.fillRect(snap(x), snap(y), snap(ww), snap(hh));
   };
   const g: Painter = {
     p,

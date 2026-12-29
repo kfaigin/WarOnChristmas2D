@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TUNING } from '../config';
+import { ART, TUNING } from '../config';
 import { Enemy } from './Enemy';
 import { burst } from '../systems/effects';
 import { sfx } from '../systems/sfx';
@@ -9,6 +9,18 @@ type BossState =
   | 'dormant' | 'idle' | 'windupCharge' | 'charge' | 'stunned' | 'windupBeam' | 'beam' | 'call'
   | 'takeoff' | 'fly' | 'land' | 'dead';
 type Attack = 'charge' | 'beam' | 'call' | 'fly';
+
+/** Glowing-nose position per painted frame, in world units from the sprite centre (facing right). */
+const NOSE: Record<string, [number, number]> = {
+  beacon_idle: [9.9, -12.4],
+  beacon_windup: [13.4, -4.9],
+  beacon_beam: [9.5, -5.9],
+  beacon_rear: [3.9, -7.9],
+  beacon_run0: [12.8, -5.4],
+  beacon_run1: [9.5, -7.9],
+  beacon_fly0: [11, -1.8],
+  beacon_fly1: [4.8, -10],
+};
 
 /** Beacon: an original lead reindeer whose nose is a searchlight. */
 export class Beacon extends Enemy {
@@ -28,7 +40,7 @@ export class Beacon extends Enemy {
     this.homeY = y;
     this.isBoss = true;
     this.contactDamage = TUNING.beacon.contact;
-    this.body.setSize(38, 28).setOffset(5, 12);
+    this.body.setSize(38 * ART, 28 * ART).setOffset(9 * ART, 12 * ART);
     this.setCollideWorldBounds(true);
     this.setDepth(14);
     this.setFlipX(true);
@@ -61,8 +73,8 @@ export class Beacon extends Enemy {
   }
 
   private nose(): Phaser.Math.Vector2 {
-    const headDy = this.state === 'windupCharge' ? 5 : 0;
-    return new Phaser.Math.Vector2(this.x + this.facing * 23, this.y - 8.5 + headDy);
+    const [dx, dy] = NOSE[this.texture.key] ?? NOSE.beacon_idle;
+    return new Phaser.Math.Vector2(this.x + this.facing * dx, this.y + dy);
   }
 
   private face(dir: number): void {

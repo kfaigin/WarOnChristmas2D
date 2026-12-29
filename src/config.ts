@@ -1,7 +1,40 @@
-export const GAME_W = 960;
-export const GAME_H = 540;
-export const ZOOM = 2;
-export const FONT = '"Press Start 2P", monospace';
+/** True when WebGL is a CPU renderer (SwiftShader, llvmpipe), which cannot fill a 1080p canvas at 60 FPS. */
+function softwareGL(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return true;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    return /swiftshader|llvmpipe|software|basic render/i.test(name);
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Render scale: 2 draws a 1920x1080 canvas, 1 draws 960x540 (same view, softer art).
+ * Picked once at startup from the screen size and GPU; `?hd=1` / `?hd=0` force it.
+ */
+export const RES: 1 | 2 = (() => {
+  const hd = new URLSearchParams(location.search).get('hd');
+  if (hd === '1' || hd === '0') return hd === '1' ? 2 : 1;
+  const px = Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1);
+  return px > 1100 && !softwareGL() ? 2 : 1;
+})();
+
+export const GAME_W = 960 * RES;
+export const GAME_H = 540 * RES;
+/** Camera zoom: the world view stays 480x270 units. */
+export const ZOOM = 2 * RES;
+/** Art textures are drawn at ART pixels per world unit; sprites are scaled by 1/ART. */
+export const ART = 8;
+/** Code-drawn houses and tiles only need to match the 4 screen px per world unit at full resolution. */
+export const SCENERY_RES = 4;
+/** Menus and HUD are laid out on a 960x540 grid. */
+export const UI_ZOOM = RES;
+/** Fredoka is narrower than the old pixel font, so text sizes are scaled up. */
+export const FONT_SCALE = 1.4;
+export const FONT = '"Fredoka", "Arial Rounded MT Bold", sans-serif';
 
 export const TUNING = {
   gravity: 900,
