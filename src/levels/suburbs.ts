@@ -188,6 +188,8 @@ export function buildSuburbs(): LevelDef {
     { x1: a1 + 80, x2: a1 + 144, y: G - 44, kind: 'hedge' },
     { x1: a1 + 336, x2: a1 + 400, y: G - 44, kind: 'hedge' },
     { x1: a1 + 200, x2: a1 + 280, y: G - 90, kind: 'hedge' },
+    { x1: a1 + 110, x2: a1 + 174, y: G - 136, kind: 'hedge' },
+    { x1: a1 + 306, x2: a1 + 370, y: G - 136, kind: 'hedge' },
   );
   const backdropHouses: HouseDef[] = [
     { key: 'house_arena', x: a1 + 70, w: 340, tier: 3, floors: [40, 90, 140], wallTop: 190, peak: 70 },

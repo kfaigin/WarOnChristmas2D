@@ -168,6 +168,9 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.enemies, this.oneWays);
     this.physics.add.collider(this.boss, this.solids);
     this.physics.add.collider(this.boss, this.gate);
+    this.physics.add.collider(this.boss, this.oneWays, undefined, (_b, plat) =>
+      this.boss.canLandOn((plat as Phaser.GameObjects.TileSprite).body as Phaser.Physics.Arcade.StaticBody),
+    );
     this.physics.add.collider(this.shots, this.solids, (s) => s.destroy());
     this.physics.add.collider(this.enemyShots, this.solids, (s) => s.destroy());
 
