@@ -273,10 +273,15 @@ export class GameScene extends Phaser.Scene {
       if (topOnly && eb.top < feet.y - 4) continue;
       if (Phaser.Geom.Intersects.RectangleToRectangle(feet, eb)) {
         already.add(e);
+        hit = true;
+        if (e === this.boss && !this.boss.acceptStomp()) {
+          floatText(this, e.x, e.body.top, 'SHRUGGED OFF', '#adb5bd');
+          continue;
+        }
         e.takeHit(dmg, this.player.x);
         floatText(this, e.x, e.body.top, `${dmg}`, '#ffd43b');
         sfx.stomp();
-        hit = true;
+        if (e === this.boss) this.boss.afterStomp();
       }
     }
     return hit;

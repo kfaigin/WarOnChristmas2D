@@ -7,7 +7,7 @@ import type { GameScene } from '../scenes/GameScene';
 
 type BossState =
   | 'dormant' | 'idle' | 'windupCharge' | 'charge' | 'stunned' | 'windupBeam' | 'beam' | 'call'
-  | 'takeoff' | 'fly' | 'land' | 'dead';
+  | 'takeoff' | 'fly' | 'land' | 'buck' | 'dead';
 type Attack = 'charge' | 'beam' | 'call' | 'fly';
 
 /** Glowing-nose position per painted frame, in world units from the sprite centre (facing right). */
@@ -29,6 +29,7 @@ export class Beacon extends Enemy {
   private facing = -1;
   private step = 0;
   private beamAngle = 0;
+  private stompImmuneUntil = 0;
   private beamGfx: Phaser.GameObjects.Graphics;
   private homeX: number;
   private homeY: number;
@@ -70,6 +71,29 @@ export class Beacon extends Enemy {
     this.setVelocity(0, 0);
     this.body.setAllowGravity(true);
     this.beamGfx.clear();
+  }
+
+  /** Beacon only takes one stomp at a time; returns false if this stomp should glance off. */
+  acceptStomp(): boolean {
+    const now = this.scene.time.now;
+    if (now < this.stompImmuneUntil) return false;
+    this.stompImmuneUntil = now + TUNING.beacon.stompImmuneMs;
+    return true;
+  }
+
+  /** After a stomp lands during a stun, Beacon rears up early and throws the player off. */
+  afterStomp(): void {
+    if (!this.alive || this.state !== 'stunned') return;
+    const p = this.scene.player;
+    const dir = Math.sign(p.x - this.x) || this.facing;
+    this.state = 'buck';
+    this.until = this.scene.time.now + 450;
+    this.setAngle(0);
+    this.face(dir);
+    this.setTexture('beacon_rear');
+    p.bucked(dir);
+    this.scene.cameras.main.shake(150, 0.005);
+    sfx.bossRoar();
   }
 
   private nose(): Phaser.Math.Vector2 {
@@ -169,6 +193,13 @@ export class Beacon extends Enemy {
         }
         break;
       }
+      case 'buck':
+        this.setVelocityX(0);
+        if (time >= this.until) {
+          this.state = 'idle';
+          this.until = time + 350;
+        }
+        break;
       case 'stunned':
         this.setVelocityX(0);
         if (time >= this.until) {
