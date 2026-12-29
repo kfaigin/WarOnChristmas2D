@@ -26,14 +26,14 @@ export class TitleScene extends Phaser.Scene {
     if (hasSave) {
       items.push({
         label: 'CONTINUE',
-        action: () => this.go(GameState.save.cleared.includes('suburbs') ? 'Continue' : 'Game'),
+        action: () => this.go(GameState.save.cleared.includes('suburbs') ? 'Continue' : 'Mission'),
       });
     }
     items.push({
       label: 'NEW GAME',
       action: () => {
         GameState.reset();
-        this.go('Game');
+        this.go('Mission');
       },
     });
     createMenu(this, 480, 230, items, 34);
