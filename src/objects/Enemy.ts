@@ -50,8 +50,12 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   protected defeat(): void {
     this.alive = false;
     burst(this.scene, this.x, this.y, this.isBoss ? 3 : Math.max(0.8, this.sz));
-    sfx.burst();
+    this.defeatSound();
     this.disableBody(true, true);
+  }
+
+  protected defeatSound(): void {
+    sfx.burst();
   }
 
   abstract tick(time: number, delta: number): void;

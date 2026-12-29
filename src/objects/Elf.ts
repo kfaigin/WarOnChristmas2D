@@ -4,6 +4,8 @@ import { Enemy } from './Enemy';
 import type { GameScene } from '../scenes/GameScene';
 import type { ElfDef } from '../levels/suburbs';
 import { GameState } from '../systems/GameState';
+import { glitter } from '../systems/effects';
+import { sfx } from '../systems/sfx';
 
 type ElfState = 'patrol' | 'windup' | 'swipe' | 'aim' | 'throw';
 
@@ -47,9 +49,14 @@ export class Elf extends Enemy {
   }
 
   protected defeat(): void {
+    glitter(this.scene, this.x, this.y - this.displayHeight / 2, Math.max(0.8, this.sz));
     super.defeat();
     this.scene.events.off('postupdate', this.syncGlow, this);
     this.glow.destroy();
+  }
+
+  protected defeatSound(): void {
+    sfx.elfDie();
   }
 
   tick(time: number): void {

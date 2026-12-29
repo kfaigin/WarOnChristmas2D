@@ -25,6 +25,22 @@ export function burst(scene: Phaser.Scene, x: number, y: number, size = 1): void
   make('spark', LIGHTS, 14, 160, 800, 1.2);
 }
 
+const GLITTER = [0xffd43b, 0xfff3bf, 0xe9ecef, 0xf783ac, 0x66d9e8, 0xb197fc, 0x8ce99a];
+
+/** Elf defeat: a big explosion of glitter, a fast sparkle ring and glitter that drifts down afterwards. */
+export function glitter(scene: Phaser.Scene, x: number, y: number, size = 1): void {
+  const s = Math.sqrt(size);
+  const make = (count: number, cfg: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig, life: number) => {
+    const e = scene.add.particles(x, y, 'spark', { tint: GLITTER, blendMode: 'ADD', emitting: false, ...cfg });
+    e.setDepth(51);
+    e.explode(Math.round(count * s));
+    scene.time.delayedCall(life + 100, () => e.destroy());
+  };
+  make(70, { speed: { min: 60 * s, max: 260 * s }, angle: { min: 0, max: 360 }, lifespan: { min: 900, max: 1500 }, gravityY: 160, scale: { start: 1.4, end: 0 } }, 1500);
+  make(28, { speed: 230 * s, angle: { min: 0, max: 360 }, lifespan: 380, scale: { start: 1.2, end: 0.2 }, alpha: { start: 1, end: 0 } }, 380);
+  make(40, { speed: { min: 10, max: 70 * s }, angle: { min: 200, max: 340 }, lifespan: { min: 1800, max: 2600 }, gravityY: 25, scale: { start: 1.3, end: 0.4 }, alpha: { start: 1, end: 0 } }, 2600);
+}
+
 export function chips(scene: Phaser.Scene, x: number, y: number, colors: number[] = LIGHTS): void {
   const e = scene.add.particles(x, y, 'spark', {
     speed: { min: 40, max: 120 },
