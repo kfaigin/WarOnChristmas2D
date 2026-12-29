@@ -36,7 +36,7 @@ export class ContinueScene extends Phaser.Scene {
     label(this, 480, 250, 'NEXT: TOWN SQUARE', 16, '#ffd43b');
     label(this, 480, 280, 'Under construction. Coming in a future build.', 8, '#adb5bd');
     createMenu(this, 480, 350, [
-      { label: 'REPLAY THE SUBURBS', action: () => this.scene.start('Game') },
+      { label: 'REPLAY THE SUBURBS', action: () => this.scene.start('Mission') },
       { label: 'TITLE SCREEN', action: () => this.scene.start('Title') },
     ]);
   }

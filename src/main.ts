@@ -7,6 +7,7 @@ import { GameScene } from './scenes/GameScene';
 import { HudScene } from './scenes/HudScene';
 import { PauseScene } from './scenes/PauseScene';
 import { ContinueScene } from './scenes/ContinueScene';
+import { MissionScene } from './scenes/MissionScene';
 
 async function start(): Promise<void> {
   try {
@@ -28,7 +29,7 @@ async function start(): Promise<void> {
       default: 'arcade',
       arcade: { gravity: { x: 0, y: TUNING.gravity }, debug },
     },
-    scene: [BootScene, TitleScene, GameScene, HudScene, PauseScene, ContinueScene],
+    scene: [BootScene, TitleScene, GameScene, HudScene, PauseScene, ContinueScene, MissionScene],
   });
   if (debug) (window as unknown as { game: Phaser.Game }).game = game;
 }
