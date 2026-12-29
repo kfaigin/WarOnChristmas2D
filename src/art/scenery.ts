@@ -122,6 +122,9 @@ function windowPane(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
  * Facade drawn bottom-left anchored. `wallTop` is height of the main roof platform,
  * `peak` the height of the roof triangle above it.
  */
+/** Left edge of a house's front door, in house-local units. */
+export const doorX = (w: number): number => Math.round(w / 2 / Math.max(2, Math.floor(w / 46))) - 6;
+
 export function generateHouse(
   scene: Phaser.Scene,
   key: string,
@@ -224,8 +227,8 @@ export function generateHouse(
         windowPane(ctx, Math.round(((i + 0.5) * w) / count) - 5, winY, 10, winH, rnd() > 0.2, style.trim, shade(style.roof, 0.1));
       }
     }
-    // door with porch light and wreath
-    const dx = Math.round(w / 2 / count) - 6;
+    // door with porch light (its wreath is a breakable decoration)
+    const dx = doorX(w);
     const lamp = ctx.createRadialGradient(dx + 15, h - 20, 0, dx + 15, h - 20, 14);
     lamp.addColorStop(0, 'rgba(255,220,140,0.55)');
     lamp.addColorStop(1, 'rgba(255,220,140,0)');
@@ -241,13 +244,6 @@ export function generateHouse(
     ctx.strokeStyle = 'rgba(0,0,0,0.3)';
     ctx.lineWidth = 0.35;
     for (const [px, py, pw, ph] of [[1.5, 12, 3.8, 7], [6.7, 12, 3.8, 7]]) ctx.strokeRect(dx + px, h - 22.5 + py, pw, ph);
-    ctx.strokeStyle = '#2f9e44';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(dx + 6, h - 17, 2.6, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = '#e03131';
-    ctx.fillRect(dx + 5.2, h - 15, 1.6, 1.2);
     ctx.fillStyle = '#ffd43b';
     ctx.beginPath();
     ctx.arc(dx + 10, h - 10, 0.6, 0, Math.PI * 2);

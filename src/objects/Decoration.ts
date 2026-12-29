@@ -22,7 +22,7 @@ export class Decoration extends Phaser.GameObjects.Image {
     this.value = TUNING.prop[this.size].value;
     this.hp = TUNING.prop[this.size].hp;
     this.reveals = def.reveals;
-    this.setOrigin(0.5, 1).setDepth(8).setScale(1 / ART);
+    this.setOrigin(0.5, 1).setDepth(8).setScale((def.scale ?? 1) / ART);
     scene.add.existing(this);
   }
 
@@ -35,8 +35,7 @@ export class Decoration extends Phaser.GameObjects.Image {
       this.broken = true;
       this.setTexture(`prop_${this.kind}_broken`);
       chips(this.scene, this.x, this.y - this.displayHeight / 2);
-      if (this.kind === 'lights') sfx.breakGlass();
-      else sfx.breakProp();
+      sfx.breakProp(this.kind);
       return true;
     }
     sfx.hit();
