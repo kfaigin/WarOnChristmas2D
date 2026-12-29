@@ -12,14 +12,14 @@ type Attack = 'charge' | 'beam' | 'call' | 'fly';
 
 /** Glowing-nose position per painted frame, in world units from the sprite centre (facing right). */
 const NOSE: Record<string, [number, number]> = {
-  beacon_idle: [9.9, -12.4],
-  beacon_windup: [13.4, -4.9],
-  beacon_beam: [9.5, -5.9],
-  beacon_rear: [3.9, -7.9],
-  beacon_run0: [12.8, -5.4],
-  beacon_run1: [9.5, -7.9],
-  beacon_fly0: [11, -1.8],
-  beacon_fly1: [4.8, -10],
+  beacon_idle: [14.5, -2.6],
+  beacon_windup: [11.6, 11.3],
+  beacon_beam: [14.1, -2.2],
+  beacon_rear: [6.9, -12.2],
+  beacon_run0: [17.3, 7.2],
+  beacon_run1: [13.5, 6.7],
+  beacon_fly0: [16.1, 5],
+  beacon_fly1: [11.3, -4.9],
 };
 
 /** Beacon: an original lead reindeer whose nose is a searchlight. */
