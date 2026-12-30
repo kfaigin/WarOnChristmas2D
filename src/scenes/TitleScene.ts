@@ -12,13 +12,13 @@ export class TitleScene extends Phaser.Scene {
   create(): void {
     uiCam(this);
     backdrop(this);
-    label(this, 480, 70, 'WAR ON', 32, '#e03131');
+    label(this, 480, 70, 'THE WAR ON', 32, '#e03131');
     label(this, 480, 116, 'CHRISTMAS', 48, '#51cf66');
     label(
       this,
       480,
       182,
-      'You are angry atheist! Maybe even antifa. Who knows?\nYour mission: destroy Christmas for all of the believers!',
+      'You are a very angry atheist. Maybe even antifa. Who knows?\nYour mission: destroy Christmas for all of the believers!',
       10,
       '#e9ecef',
     );
