@@ -2,7 +2,7 @@ import deathUrl from '../assets/audio/death.mp3';
 import screamUrl from '../assets/audio/beacon_scream.mp3';
 import explosionUrl from '../assets/audio/beacon_explosion.mp3';
 import bellsUrl from '../assets/audio/sleighbells.mp3';
-/** The user's screen-change sound, baked in twice back to back. */
+/** The user's screen-change sound at 2x tempo, baked in twice back to back. */
 import screenChangeUrl from '../assets/audio/screenchange.mp3';
 
 const crashUrls = Object.values(
