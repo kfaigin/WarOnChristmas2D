@@ -170,5 +170,26 @@ export const sfx = {
   bells: (on: boolean) => setLoop(bellsUrl, on, 0.5),
   bossRoar: () => tone(110, 0.6, 'sawtooth', 0.08, -60),
   beam: () => tone(1500, 0.5, 'sine', 0.04, 400),
+  grenade: () => {
+    tone(90, 0.35, 'sawtooth', 0.09, -50);
+    tone(180, 0.12, 'square', 0.05, -150, 0.02);
+  },
+  fairySwoop: () => tone(1200, 0.25, 'sine', 0.04, -700),
+  fairyDie: () => [1568, 1319, 1047, 784].forEach((f, i) => tone(f, 0.08, 'triangle', 0.04, 0, i * 0.05)),
+  treeGrowl: () => tone(80, 0.4, 'sawtooth', 0.06, -20),
+  treeDie: () => {
+    tone(70, 0.5, 'sawtooth', 0.08, -40);
+    [1800, 2200, 1600].forEach((f, i) => tone(f, 0.05, 'triangle', 0.03, 0, 0.1 + i * 0.06));
+  },
+  /** Placeholder diva voice: a wobbling vowel, no melody. */
+  mariaSing: (dur = 0.6) => {
+    tone(440, dur, 'sawtooth', 0.035, 30);
+    tone(660, dur, 'triangle', 0.03, 40);
+  },
+  mariaHigh: () => tone(1760, 0.7, 'sine', 0.05, 300),
+  micThrow: () => tone(500, 0.3, 'triangle', 0.04, 500),
+  icicle: () => tone(2400, 0.12, 'triangle', 0.04, -1200),
+  slam: () => tone(60, 0.5, 'square', 0.09, -30),
+  mariaScream: () => tone(900, 1.2, 'sawtooth', 0.06, -600),
   clear: () => [523, 659, 784, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'square', 0.05, 0, i * 0.12)),
 };

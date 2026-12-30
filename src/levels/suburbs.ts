@@ -1,7 +1,7 @@
 import type { PropKind } from '../art/props';
 import { doorX } from '../art/scenery';
 
-export type PlatformKind = 'porch' | 'balcony' | 'roof' | 'hedge';
+export type PlatformKind = 'porch' | 'balcony' | 'roof' | 'hedge' | 'awning' | 'stone' | 'wood' | 'metal';
 
 export interface HouseDef {
   key: string;
@@ -15,7 +15,10 @@ export interface HouseDef {
 export interface PlatformDef { x1: number; x2: number; y: number; kind: PlatformKind }
 export interface PropDef { id: string; kind: PropKind; x: number; y: number; reveals?: string; scale?: number }
 export interface ElfDef { x: number; y: number; minX: number; maxX: number; scale: number; variant: number }
-export interface PickupDef { id: string; type: 'menorah' | 'health' | 'meter'; x: number; y: number; hidden?: boolean }
+export interface PickupDef { id: string; type: 'menorah' | 'muhindi' | 'health' | 'meter'; x: number; y: number; hidden?: boolean }
+export interface MobDef { type: 'fairy' | 'tree'; x: number; y: number; minX: number; maxX: number; scale: number }
+/** Code-drawn town-square building facade, bottom-left anchored on the ground. */
+export interface BuildingDef { key: string; kind: 'shop' | 'cafe' | 'diner' | 'hall' | 'bandstand' | 'playground'; x: number; w: number; h: number; floors: number[]; sign?: string; seed: number }
 export interface CheckpointDef { x: number; y: number }
 
 export interface LevelDef {
@@ -35,6 +38,14 @@ export interface LevelDef {
   checkpoints: CheckpointDef[];
   start: { x: number; y: number };
   arena: { x1: number; x2: number; triggerX: number; bossX: number };
+  boss: 'beacon' | 'maria';
+  bossName: string;
+  skyline: string;
+  /** Ground stretches covered in slippery ice. */
+  ice: [number, number][];
+  buildings: BuildingDef[];
+  mobs: MobDef[];
+  next?: string;
 }
 
 const G = 368;
@@ -225,5 +236,12 @@ export function buildSuburbs(): LevelDef {
     checkpoints,
     start: { x: 80, y: G - 20 },
     arena: { x1: a1, x2: width, triggerX: a1 + 70, bossX: a1 + 400 },
+    boss: 'beacon',
+    bossName: 'BEACON',
+    skyline: 'skyline',
+    ice: [],
+    buildings: [],
+    mobs: [],
+    next: 'townsquare',
   };
 }

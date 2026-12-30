@@ -58,16 +58,21 @@ export const TUNING = {
   },
   monkey: { duration: 8000, scale: 2, speedMult: 1.2, damageMult: 3, ramMinSpeed: 60, ramCooldown: 400, ramHurtMult: 0.25 },
   meter: { max: 100, perValue: 4 },
+  fairy: { health: 20, contact: 6, speed: 40, dive: 210 },
+  wtree: { health: 60, contact: 10, speed: 22, swipe: 14 },
+  maria: { health: 420, contact: 12, serenade: 16, mic: 12, icicle: 10, slam: 22 },
   candle: { damage: 15, speed: 380, cooldown: 280 },
   /** Ranged weapons do this fraction of their damage to bosses. */
   rangedBossMult: 0.5,
-  grenade: { damage: 25, radius: 28 },
+  grenade: { damage: 25, radius: 28, speed: 230, cooldown: 520 },
   quota: 0.8,
   minor: { health: 10, meterFill: 0.15 },
   prop: {
     small: { value: 1, hp: 10 },
     medium: { value: 3, hp: 10 },
     large: { value: 8, hp: 40 },
+    /** The civic tree: stomps and grenades only chip it, so it takes a sustained beating. */
+    huge: { value: 25, hp: 120 },
   },
   elf: { minHealth: 30, maxHealth: 60, contact: 5, swipe: 10, speed: 32, cane: 8, caneSpeed: 150, caneRange: 170, caneCooldown: 2400 },
   beacon: { stompImmuneMs: 1600, health: 360, contact: 12, charge: 20, beam: 14, chargeSpeed: 250, flySpeed: 130, flyMs: 3200 },

@@ -13,6 +13,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   contactDamage = 5;
   stunUntil = 0;
   isBoss = false;
+  /** Spawned by a boss; removed when the fight ends. */
+  summoned = false;
 
   constructor(scene: GameScene, x: number, y: number, texture: string, health: number) {
     super(scene, x, y, texture);
