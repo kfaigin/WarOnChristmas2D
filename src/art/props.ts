@@ -197,17 +197,31 @@ export function generateTiles(scene: Phaser.Scene): void {
     for (let x = 1; x < 16; x += 2) ctx.fillRect(x, 1.6, 1, 0.5);
     snowCap(ctx, 16, 1.1);
   }, SCENERY_RES);
-  makeTex(scene, 'tile_ice', 16, 16, ({ ctx }) => {
-    ctx.fillStyle = vgrad(ctx, 0, 16, ['#e7f5ff', '#a5d8ff', '#4dabf7']);
-    ctx.fillRect(0, 0, 16, 16);
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-    ctx.lineWidth = 0.25;
-    ctx.beginPath();
-    ctx.moveTo(1, 2);
-    ctx.lineTo(7, 3.5);
-    ctx.moveTo(9, 1.5);
-    ctx.lineTo(15, 2.6);
-    ctx.stroke();
+  makeTex(scene, 'tile_ice', 32, 10, ({ ctx }) => {
+    ctx.fillStyle = vgrad(ctx, 0, 10, ['#d0ebff', '#4dabf7', '#1971c2', '#0b4f8a']);
+    ctx.fillRect(0, 0, 32, 10);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(0, 0, 32, 0.7);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(3, 2.2, 9, 0.4);
+    ctx.fillRect(18, 3.6, 6, 0.35);
+    ctx.fillRect(26, 1.6, 4, 0.35);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    for (const [x, y] of [[6, 1.4], [21, 2.6], [29, 5]] as const) {
+      ctx.fillRect(x - 0.9, y - 0.12, 1.8, 0.24);
+      ctx.fillRect(x - 0.12, y - 0.9, 0.24, 1.8);
+    }
+  }, SCENERY_RES);
+  makeTex(scene, 'tile_iceplat', 16, 6, ({ ctx }) => {
+    ctx.fillStyle = vgrad(ctx, 0, 6, ['#e7f5ff', '#74c0fc', '#1c7ed6', '#1864ab']);
+    ctx.fillRect(0, 0, 16, 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(0, 0, 16, 0.6);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(2, 1.8, 5, 0.35);
+    ctx.fillRect(10, 3, 4, 0.3);
+    ctx.fillStyle = 'rgba(11,79,138,0.6)';
+    ctx.fillRect(0, 5.4, 16, 0.6);
   }, SCENERY_RES);
   makeTex(scene, 'gate', 12, 96, ({ ctx }) => {
     ctx.fillStyle = 'rgba(20,24,28,0.85)';

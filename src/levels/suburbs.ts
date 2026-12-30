@@ -1,7 +1,7 @@
 import type { PropKind } from '../art/props';
 import { doorX } from '../art/scenery';
 
-export type PlatformKind = 'porch' | 'balcony' | 'roof' | 'hedge' | 'awning' | 'stone' | 'wood' | 'metal';
+export type PlatformKind = 'porch' | 'balcony' | 'roof' | 'hedge' | 'awning' | 'stone' | 'wood' | 'metal' | 'ice';
 
 export interface HouseDef {
   key: string;
@@ -18,7 +18,7 @@ export interface ElfDef { x: number; y: number; minX: number; maxX: number; scal
 export interface PickupDef { id: string; type: 'menorah' | 'muhindi' | 'health' | 'meter'; x: number; y: number; hidden?: boolean }
 export interface MobDef { type: 'fairy' | 'tree'; x: number; y: number; minX: number; maxX: number; scale: number }
 /** Code-drawn town-square building facade, bottom-left anchored on the ground. */
-export interface BuildingDef { key: string; kind: 'shop' | 'cafe' | 'diner' | 'hall' | 'bandstand' | 'playground'; x: number; w: number; h: number; floors: number[]; sign?: string; seed: number }
+export interface BuildingDef { key: string; kind: 'shop' | 'cafe' | 'diner' | 'hall' | 'bandstand' | 'playground' | 'rink'; x: number; w: number; h: number; floors: number[]; sign?: string; seed: number }
 export interface CheckpointDef { x: number; y: number }
 
 export interface LevelDef {
