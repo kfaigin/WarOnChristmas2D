@@ -11,6 +11,7 @@ import { ContinueScene } from './scenes/ContinueScene';
 import { MissionScene } from './scenes/MissionScene';
 import { AnnounceScene } from './scenes/AnnounceScene';
 import { initTouch } from './systems/touch';
+import { initCheats } from './systems/cheats';
 
 async function start(): Promise<void> {
   initTouch();
@@ -35,6 +36,7 @@ async function start(): Promise<void> {
     },
     scene: [BootScene, TitleScene, GameScene, HudScene, PauseScene, ContinueScene, MissionScene, AnnounceScene],
   });
+  initCheats(game);
   if (debug) (window as unknown as { game: Phaser.Game }).game = game;
 }
 
