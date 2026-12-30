@@ -4,6 +4,7 @@ import { GameState } from '../systems/GameState';
 import { sfx } from '../systems/sfx';
 import type { Controls } from '../systems/Controls';
 import type { GameScene } from '../scenes/GameScene';
+import { MONKEY_INTRO } from '../scenes/AnnounceScene';
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare scene: GameScene;
@@ -75,8 +76,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       GameState.save.monkeyIntroSeen = true;
       GameState.persist();
       this.play('m_idle');
-      this.scene.scene.launch('MonkeyIntro');
-      this.scene.scene.pause();
+      this.scene.announce(MONKEY_INTRO);
       return;
     }
     this.scene.cameras.main.shake(300, 0.005);

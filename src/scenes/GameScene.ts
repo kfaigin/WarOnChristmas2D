@@ -18,6 +18,7 @@ import { IS_TOUCH, showTouchControls } from '../systems/touch';
 import { GameState } from '../systems/GameState';
 import { burst, chips, floatText } from '../systems/effects';
 import { sfx } from '../systems/sfx';
+import { Announcement, MENORAH_INTRO } from './AnnounceScene';
 
 interface PickupObj {
   def: PickupDef;
@@ -238,6 +239,12 @@ export class GameScene extends Phaser.Scene {
       hideTouch();
       this.events.off('pause', onPause).off('resume', onResume);
     });
+  }
+
+  /** Freeze the level behind a full-screen message until the player continues. */
+  announce(a: Announcement): void {
+    this.scene.launch('Announce', a);
+    this.scene.pause();
   }
 
   /** Touch aim assist: the nearest enemy ahead of the player, within roughly a screen. */
@@ -640,7 +647,7 @@ export class GameScene extends Phaser.Scene {
       if (def.type === 'menorah') {
         GameState.grantPower('menorah');
         sfx.power();
-        this.events.emit('toast', 'CHANUKAH MENORAH! CANDLE SHOTS: K / RIGHT-CLICK / RT', '#ffd43b', 4000);
+        this.announce(MENORAH_INTRO);
       } else if (def.type === 'muhindi') {
         GameState.grantPower('grenade');
         this.player.activePower = GameState.save.powers.indexOf('grenade');
