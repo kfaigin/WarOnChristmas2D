@@ -388,13 +388,34 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Corn grenade: lobbed on an arc, bursts on contact with ground, platforms, enemies or decorations. */
-  fireGrenade(x: number, y: number, aim: Phaser.Math.Vector2): void {
+  /**
+   * Lobs a corn grenade. With a mouse `target` within full-throw range it is aimed to arc through that
+   * point; otherwise (keyboard, gamepad, touch, or a far target) it gets the full-strength throw along `aim`.
+   */
+  fireGrenade(x: number, y: number, aim: Phaser.Math.Vector2, target?: Phaser.Math.Vector2 | null): void {
     const s = this.grenades.create(x, y, 'shot_grenade') as Phaser.Physics.Arcade.Image;
     s.setScale(1 / ART).setDepth(18);
-    (s.body as Phaser.Physics.Arcade.Body).setSize(6 * ART, 5 * ART).setGravityY(-this.physics.world.gravity.y * 0.45);
+    const gravScale = 0.55;
+    (s.body as Phaser.Physics.Arcade.Body).setSize(6 * ART, 5 * ART).setGravityY(-this.physics.world.gravity.y * (1 - gravScale));
+    const { speed, lift } = TUNING.grenade;
+    const g = this.physics.world.gravity.y * gravScale;
     const a = aim.clone().normalize();
-    const v = TUNING.grenade.speed;
-    s.setVelocity(a.x * v, Math.min(a.y * v, 0) - 150);
+    let vx = a.x * speed;
+    let vy = Math.min(a.y * speed, 0) - lift;
+    if (target) {
+      const dx = target.x - x;
+      const dy = target.y - 4 - y; // it bursts with its centre ~4 above the surface it hits
+      const maxRange = (2 * speed * lift) / g;
+      // time of flight scales with distance so short lobs stay low and quick
+      const t = Math.max(0.35, (Math.abs(dx) / maxRange) * ((2 * lift) / g));
+      const tx = dx / t;
+      const ty = (dy - 0.5 * g * t * t) / t;
+      if (Math.abs(dx) <= maxRange && Math.hypot(tx, ty) <= speed + lift * 1.6) {
+        vx = tx;
+        vy = ty;
+      }
+    }
+    s.setVelocity(vx, vy);
     s.setData('born', this.time.now);
     sfx.shoot();
   }

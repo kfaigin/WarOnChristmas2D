@@ -22,6 +22,8 @@ export class Controls {
   mutePressed = false;
   /** Unit aim vector in the side-view plane, or null to use facing. */
   aim: Phaser.Math.Vector2 | null = null;
+  /** World point under the mouse while aiming with the mouse; grenades are lobbed to land there. */
+  aimPoint: Phaser.Math.Vector2 | null = null;
 
   private keys: Record<KeyName, Phaser.Input.Keyboard.Key>;
   private prevPad: boolean[] = [];
@@ -90,6 +92,7 @@ export class Controls {
     this.queuedPause = false;
 
     this.aim = null;
+    this.aimPoint = null;
     if (pad && Math.hypot(pad.rightStick.x, pad.rightStick.y) > 0.4) {
       this.aim = new Phaser.Math.Vector2(pad.rightStick.x, pad.rightStick.y).normalize();
       this.mouseAim = false;
@@ -100,7 +103,10 @@ export class Controls {
       const cam = this.scene.cameras.main;
       const wp = cam.getWorldPoint(pointer.x, pointer.y);
       const v = new Phaser.Math.Vector2(wp.x - origin.x, wp.y - origin.y);
-      if (v.lengthSq() > 16) this.aim = v.normalize();
+      if (v.lengthSq() > 16) {
+        this.aim = v.clone().normalize();
+        this.aimPoint = new Phaser.Math.Vector2(wp.x, wp.y);
+      }
     }
     this.prevPad = now;
   }

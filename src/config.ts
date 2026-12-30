@@ -64,7 +64,7 @@ export const TUNING = {
   candle: { damage: 15, speed: 380, cooldown: 280 },
   /** Ranged weapons do this fraction of their damage to bosses. */
   rangedBossMult: 0.5,
-  grenade: { damage: 25, radius: 28, speed: 230, cooldown: 520 },
+  grenade: { damage: 25, radius: 28, speed: 230, lift: 150, cooldown: 520 },
   quota: 0.8,
   minor: { health: 10, meterFill: 0.15 },
   prop: {
