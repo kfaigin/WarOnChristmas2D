@@ -21,7 +21,7 @@ export class MonkeyIntroScene extends Phaser.Scene {
       '#ffffff',
     ).setLineSpacing(10);
     this.tweens.add({ targets: title, scale: { from: 0.6, to: 1 }, duration: 350, ease: 'Back.Out' });
-    const prompt = label(this, 480, 420, IS_TOUCH ? '<Tap to continue>' : '<Press any key to continue>', 10, '#ffffff').setAlpha(0);
+    const prompt = label(this, 480, 375, IS_TOUCH ? '<Tap to continue>' : '<Press any key to continue>', 10, '#ffffff').setAlpha(0);
 
     let done = false;
     const go = () => {
