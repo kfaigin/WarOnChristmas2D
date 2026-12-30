@@ -222,11 +222,21 @@ export class GameScene extends Phaser.Scene {
     const hideTouch = () => showTouchControls(false);
     const showTouch = () => showTouchControls(true);
     showTouch();
-    this.events.on('pause', hideTouch);
-    this.events.on('resume', showTouch);
+    // Scene clock jumps ahead on resume; don't let a pause eat the monkey timer.
+    let pausedAt = 0;
+    const onPause = () => {
+      hideTouch();
+      pausedAt = this.game.loop.time;
+    };
+    const onResume = () => {
+      showTouch();
+      if (this.player.monkeyUntil) this.player.monkeyUntil += this.game.loop.time - pausedAt;
+    };
+    this.events.on('pause', onPause);
+    this.events.on('resume', onResume);
     this.events.once('shutdown', () => {
       hideTouch();
-      this.events.off('pause', hideTouch).off('resume', showTouch);
+      this.events.off('pause', onPause).off('resume', onResume);
     });
   }
 

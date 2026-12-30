@@ -71,6 +71,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.y -= 12;
     this.setScale(TUNING.monkey.scale / ART);
     sfx.monkey();
+    if (!GameState.save.monkeyIntroSeen) {
+      GameState.save.monkeyIntroSeen = true;
+      GameState.persist();
+      this.play('m_idle');
+      this.scene.scene.launch('MonkeyIntro');
+      this.scene.scene.pause();
+      return;
+    }
     this.scene.cameras.main.shake(300, 0.005);
     this.scene.events.emit('toast', "Darwin's theory of evolution activated!", '#ffd43b');
   }

@@ -8,6 +8,7 @@ import { HudScene } from './scenes/HudScene';
 import { PauseScene } from './scenes/PauseScene';
 import { ContinueScene } from './scenes/ContinueScene';
 import { MissionScene } from './scenes/MissionScene';
+import { MonkeyIntroScene } from './scenes/MonkeyIntroScene';
 import { initTouch } from './systems/touch';
 
 async function start(): Promise<void> {
@@ -31,7 +32,7 @@ async function start(): Promise<void> {
       default: 'arcade',
       arcade: { gravity: { x: 0, y: TUNING.gravity }, debug },
     },
-    scene: [BootScene, TitleScene, GameScene, HudScene, PauseScene, ContinueScene, MissionScene],
+    scene: [BootScene, TitleScene, GameScene, HudScene, PauseScene, ContinueScene, MissionScene, MonkeyIntroScene],
   });
   if (debug) (window as unknown as { game: Phaser.Game }).game = game;
 }
