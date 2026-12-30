@@ -2,6 +2,8 @@ import deathUrl from '../assets/audio/death.mp3';
 import screamUrl from '../assets/audio/beacon_scream.mp3';
 import explosionUrl from '../assets/audio/beacon_explosion.mp3';
 import bellsUrl from '../assets/audio/sleighbells.mp3';
+/** The user's screen-change sound, baked in twice back to back. */
+import screenChangeUrl from '../assets/audio/screenchange.mp3';
 
 const crashUrls = Object.values(
   import.meta.glob('../assets/audio/crash*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
@@ -135,7 +137,7 @@ function noise(dur: number, vol: number): void {
 }
 
 export const sfx = {
-  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, screamUrl, explosionUrl, bellsUrl].forEach((u) => void preload(u)),
+  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, screamUrl, explosionUrl, bellsUrl, screenChangeUrl].forEach((u) => void preload(u)),
   death: () => sample(deathUrl, 0.9),
   toggleMute: () => {
     muted = !muted;
@@ -152,10 +154,7 @@ export const sfx = {
   hit: () => tone(220, 0.07, 'sawtooth', 0.05, -120),
   breakProp: (kind: string) => sample(pick(breakPools[kind] ?? crashUrls), 0.6),
   hurt: () => sample(pick(hurtUrls), 0.7),
-  pickup: () => {
-    tone(660, 0.08, 'square', 0.05);
-    tone(990, 0.12, 'square', 0.05, 0, 0.08);
-  },
+  pickup: () => sample(screenChangeUrl, 0.7),
   power: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.14, 'square', 0.05, 0, i * 0.09)),
   shoot: () => tone(700, 0.08, 'triangle', 0.05, -300),
   elfDie: () => sample(pick(elfDieUrls), 0.7),
