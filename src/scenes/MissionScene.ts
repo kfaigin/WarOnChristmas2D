@@ -22,7 +22,7 @@ const MISSIONS: Record<string, Mission> = {
   townsquare: {
     title: 'Mission 2: Town Square',
     story:
-      'Every December the whole town crowds into the square to skate, sip cocoa, shop for gifts and gawk at the giant civic tree. ' +
+      'Every December the whole town crowds into the square to skate, sip cocoa, shop for gifts and gawk at the giant civic tree. Nerds. ' +
       'Tonight pop superstar Maria Candy headlines the holiday concert on the bandstand. The show must not go on.',
     goal: 'Destroy Christmas in Town Square!',
     objectives: ['Destroy 80% of All Christmas Decorations', 'Find All 5 Collectibles', 'Defeat Maria Candy!'],
