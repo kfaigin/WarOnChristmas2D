@@ -11,7 +11,7 @@ import { Beacon } from '../objects/Beacon';
 import { Controls } from '../systems/Controls';
 import { IS_TOUCH, showTouchControls } from '../systems/touch';
 import { GameState } from '../systems/GameState';
-import { burst, floatText } from '../systems/effects';
+import { burst, chips, floatText } from '../systems/effects';
 import { sfx } from '../systems/sfx';
 
 interface PickupObj {
@@ -399,7 +399,17 @@ export class GameScene extends Phaser.Scene {
       }
       const r = s.getBounds();
       let used = false;
-      for (const e of [...this.enemies, ...(this.bossActive ? [this.boss] : [])]) {
+      for (const c of this.enemyShots.getChildren()) {
+        const cane = c as Phaser.Physics.Arcade.Image;
+        if (cane.active && Phaser.Geom.Intersects.RectangleToRectangle(r, cane.getBounds())) {
+          chips(this, cane.x, cane.y, [0xe03131, 0xffffff, 0xff8787]);
+          sfx.hit();
+          cane.destroy();
+          used = true;
+          break;
+        }
+      }
+      if (!used) for (const e of [...this.enemies, ...(this.bossActive ? [this.boss] : [])]) {
         if (e.alive && Phaser.Geom.Intersects.RectangleToRectangle(r, bodyRect(e.body))) {
           const dmg = TUNING.candle.damage * (e.isBoss ? TUNING.rangedBossMult : 1);
           e.takeHit(dmg, s.x);
