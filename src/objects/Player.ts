@@ -229,7 +229,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       if (Math.abs(aim.x) > 0.2) this.facing = Math.sign(aim.x);
       const fx = this.x + this.facing * 6 * this.sz;
       const fy = this.body.top + 9 * this.sz;
-      if (power === 'grenade') this.scene.fireGrenade(fx, fy, aim);
+      if (power === 'grenade') this.scene.fireGrenade(fx, fy, aim, c.aimPoint);
       else this.scene.fireCandle(fx, fy, aim);
     }
     if (c.switchPressed) this.scene.switchPower();
