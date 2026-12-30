@@ -1,13 +1,18 @@
 import Phaser from 'phaser';
 import { ART, GAME_H, GAME_W, SCENERY_RES, TUNING, ZOOM } from '../config';
 import { generateHouse, HOUSE_STYLES } from '../art/scenery';
-import { buildSuburbs, LevelDef, PickupDef } from '../levels/suburbs';
+import { generateBuilding } from '../art/town';
+import { LevelDef, PickupDef } from '../levels/suburbs';
+import { buildLevel } from '../levels';
 import { Player } from '../objects/Player';
 import { Decoration } from '../objects/Decoration';
 import { Enemy } from '../objects/Enemy';
 import { Elf } from '../objects/Elf';
 import { Reindeer } from '../objects/Reindeer';
 import { Beacon } from '../objects/Beacon';
+import { MariaCandy } from '../objects/MariaCandy';
+import { Fairy } from '../objects/Fairy';
+import { WalkingTree } from '../objects/WalkingTree';
 import { Controls } from '../systems/Controls';
 import { IS_TOUCH, showTouchControls } from '../systems/touch';
 import { GameState } from '../systems/GameState';
@@ -31,6 +36,10 @@ const PLATFORM_TEX: Record<string, [string, number]> = {
   balcony: ['tile_balcony', 6],
   roof: ['tile_roof', 8],
   hedge: ['tile_hedge', 10],
+  awning: ['tile_awning', 6],
+  stone: ['tile_stone', 8],
+  wood: ['tile_wood', 6],
+  metal: ['tile_metal', 5],
 };
 
 const bodyRect = (b: Phaser.Physics.Arcade.Body) => new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height);
@@ -39,7 +48,9 @@ export class GameScene extends Phaser.Scene {
   level!: LevelDef;
   player!: Player;
   controls!: Controls;
-  boss!: Beacon;
+  boss!: Beacon | MariaCandy;
+  levelId = 'suburbs';
+  private grenades!: Phaser.Physics.Arcade.Group;
   decorations: Decoration[] = [];
   enemies: Enemy[] = [];
   pickups: PickupObj[] = [];
@@ -69,6 +80,10 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
+  init(data?: { level?: string }): void {
+    if (data?.level) this.levelId = data.level;
+  }
+
   create(): void {
     this.decorations = [];
     this.enemies = [];
@@ -84,7 +99,7 @@ export class GameScene extends Phaser.Scene {
     this.ramReadyAt = new Map();
     this.startTime = this.time.now;
 
-    const L = (this.level = buildSuburbs());
+    const L = (this.level = buildLevel(this.levelId));
     const G = L.groundY;
     this.physics.world.setBounds(0, -200, L.width, L.height + 400);
     this.physics.world.setBoundsCollision(true, true, false, false);
@@ -94,8 +109,8 @@ export class GameScene extends Phaser.Scene {
 
     // backdrop
     this.add.image(GAME_W / 2, GAME_H / 2, 'sky').setDisplaySize(480, 270).setScrollFactor(0).setDepth(-20);
-    this.skyline = this.add.tileSprite(GAME_W / 2, GAME_H / 2 + 135, 480, 90, 'skyline').setOrigin(0.5, 1).setScrollFactor(0).setDepth(-19);
-    this.skyline.setTileScale(90 / this.textures.get('skyline').getSourceImage().height);
+    this.skyline = this.add.tileSprite(GAME_W / 2, GAME_H / 2 + 135, 480, 90, L.skyline).setOrigin(0.5, 1).setScrollFactor(0).setDepth(-19);
+    this.skyline.setTileScale(90 / this.textures.get(L.skyline).getSourceImage().height);
 
     // houses
     const allHouses = [...L.houses, ...L.backdropHouses];
@@ -105,6 +120,11 @@ export class GameScene extends Phaser.Scene {
       this.add.image(h.x, G, h.key).setOrigin(0, 1).setScale(1 / SCENERY_RES).setDepth(h.key === 'house_arena' ? 1 : 2);
     });
 
+    for (const b of L.buildings) {
+      generateBuilding(this, b);
+      this.add.image(b.x, G, b.key).setOrigin(0, 1).setScale(1 / SCENERY_RES).setDepth(b.key === 'bld_arena' ? 1 : 2);
+    }
+
     // terrain
     this.solids = this.physics.add.staticGroup();
     this.oneWays = this.physics.add.staticGroup();
@@ -112,6 +132,9 @@ export class GameScene extends Phaser.Scene {
       const ts = this.add.tileSprite((x1 + x2) / 2, G + 32, x2 - x1, 64, 'tile_dirt').setTileScale(1 / SCENERY_RES).setDepth(6);
       this.solids.add(ts);
       this.add.tileSprite((x1 + x2) / 2, G + 8, x2 - x1, 16, 'tile_ground').setTileScale(1 / SCENERY_RES).setDepth(6);
+    }
+    for (const [x1, x2] of L.ice) {
+      this.add.tileSprite((x1 + x2) / 2, G + 3, x2 - x1, 6, 'tile_ice').setTileScale(1 / SCENERY_RES).setDepth(6.1);
     }
     for (const p of L.platforms) {
       const [key, th] = PLATFORM_TEX[p.kind];
@@ -132,12 +155,12 @@ export class GameScene extends Phaser.Scene {
 
     // pickups
     for (const def of L.pickups) {
-      const owned = def.type === 'menorah' ? GameState.hasPower('menorah') : GameState.save.minorsCollected.includes(def.id);
+      const owned = def.type === 'menorah' ? GameState.hasPower('menorah') : def.type === 'muhindi' ? GameState.hasPower('grenade') : GameState.save.minorsCollected.includes(def.id);
       if (owned) {
         this.collected.add(def.id);
         continue;
       }
-      const key = def.type === 'menorah' ? 'pickup_menorah' : def.type === 'health' ? 'pickup_health' : 'pickup_meter';
+      const key = def.type === 'menorah' ? 'pickup_menorah' : def.type === 'muhindi' ? 'pickup_muhindi' : def.type === 'health' ? 'pickup_health' : 'pickup_meter';
       const sprite = this.add.image(def.x, def.y, key).setScale(1 / ART).setDepth(def.hidden ? 7 : 12);
       this.tweens.add({ targets: sprite, y: def.y - 3, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       if (def.hidden) sprite.setVisible(false);
@@ -154,7 +177,8 @@ export class GameScene extends Phaser.Scene {
     // actors
     this.player = new Player(this, L.start.x, L.start.y);
     for (const def of L.elves) this.enemies.push(new Elf(this, def));
-    this.boss = new Beacon(this, L.arena.bossX, G - 22);
+    for (const def of L.mobs) this.enemies.push(def.type === 'fairy' ? new Fairy(this, def) : new WalkingTree(this, def));
+    this.boss = L.boss === 'maria' ? new MariaCandy(this, L.arena.bossX, G - 22) : new Beacon(this, L.arena.bossX, G - 22);
     this.gate = this.physics.add.staticImage(L.arena.x1 + 6, G - 48, 'gate').setDepth(9).setScale(1 / SCENERY_RES).refreshBody();
     this.arenaLocked = true;
     this.lockToastAt = 0;
@@ -162,6 +186,7 @@ export class GameScene extends Phaser.Scene {
     // projectiles
     this.shots = this.physics.add.group({ allowGravity: false });
     this.enemyShots = this.physics.add.group();
+    this.grenades = this.physics.add.group();
 
     // collisions
     const canLand = () => this.time.now >= this.player.dropUntil;
@@ -177,6 +202,8 @@ export class GameScene extends Phaser.Scene {
     );
     this.physics.add.collider(this.shots, this.solids, (s) => s.destroy());
     this.physics.add.collider(this.enemyShots, this.solids, (s) => s.destroy());
+    this.physics.add.collider(this.grenades, this.solids, (g) => this.explodeGrenade(g as Phaser.Physics.Arcade.Image));
+    this.physics.add.collider(this.grenades, this.oneWays, (g) => this.explodeGrenade(g as Phaser.Physics.Arcade.Image));
 
     cam.startFollow(this.player, true, 0.12, 0.12);
     this.controls = new Controls(this);
@@ -254,6 +281,7 @@ export class GameScene extends Phaser.Scene {
       if (!this.bossActive && !this.bossDefeated && p.x > this.level.arena.triggerX) this.startBossFight();
     }
     this.updateShots(time);
+    this.updateGrenades(time, delta);
     this.updateEnemyShots(time, delta);
 
     // camera look-ahead in facing direction
@@ -357,6 +385,97 @@ export class GameScene extends Phaser.Scene {
     sfx.shoot();
   }
 
+  /** Corn grenade: lobbed on an arc, bursts on contact with ground, platforms, enemies or decorations. */
+  fireGrenade(x: number, y: number, aim: Phaser.Math.Vector2): void {
+    const s = this.grenades.create(x, y, 'shot_grenade') as Phaser.Physics.Arcade.Image;
+    s.setScale(1 / ART).setDepth(18);
+    (s.body as Phaser.Physics.Arcade.Body).setSize(6 * ART, 5 * ART).setGravityY(-this.physics.world.gravity.y * 0.45);
+    const a = aim.clone().normalize();
+    const v = TUNING.grenade.speed;
+    s.setVelocity(a.x * v, Math.min(a.y * v, 0) - 150);
+    s.setData('born', this.time.now);
+    sfx.shoot();
+  }
+
+  private explodeGrenade(s: Phaser.Physics.Arcade.Image): void {
+    if (!s.active) return;
+    const { x, y } = s;
+    s.destroy();
+    const R = TUNING.grenade.radius;
+    sfx.grenade();
+    burst(this, x, y, 0.9);
+    chips(this, x, y, [0xffd43b, 0xfab005, 0x2b8a3e, 0xe03131]);
+    this.cameras.main.shake(120, 0.004);
+    const circle = new Phaser.Geom.Circle(x, y, R);
+    for (const c of this.enemyShots.getChildren().slice()) {
+      const cane = c as Phaser.Physics.Arcade.Image;
+      if (cane.active && Phaser.Geom.Intersects.CircleToRectangle(circle, cane.getBounds())) cane.destroy();
+    }
+    for (const e of [...this.enemies, ...(this.bossActive ? [this.boss] : [])]) {
+      if (e.alive && Phaser.Geom.Intersects.CircleToRectangle(circle, bodyRect(e.body))) {
+        const dmg = TUNING.grenade.damage * (e.isBoss ? TUNING.rangedBossMult : 1);
+        e.takeHit(dmg, x);
+        floatText(this, e.x, e.body.top, `${dmg}`, '#ffa94d');
+      }
+    }
+    for (const d of this.decorations) {
+      if (!d.broken && Phaser.Geom.Intersects.CircleToRectangle(circle, d.getBounds()) && d.hit(TUNING.grenade.damage, false)) this.onPropBroken(d);
+    }
+  }
+
+  private updateGrenades(time: number, delta: number): void {
+    for (const obj of this.grenades.getChildren().slice()) {
+      const s = obj as Phaser.Physics.Arcade.Image;
+      if (!s.active) continue;
+      s.rotation += (Math.sign(s.body!.velocity.x) || 1) * delta * 0.012;
+      if (time - (s.getData('born') as number) > 2500 || s.y > this.level.height + 40) {
+        s.destroy();
+        continue;
+      }
+      const r = s.getBounds();
+      const hitEnemy = [...this.enemies, ...(this.bossActive ? [this.boss] : [])].some(
+        (e) => e.alive && Phaser.Geom.Intersects.RectangleToRectangle(r, bodyRect(e.body)),
+      );
+      const hitProp = this.decorations.some((d) => !d.broken && Phaser.Geom.Intersects.RectangleToRectangle(r, d.getBounds()));
+      if (hitEnemy || hitProp) this.explodeGrenade(s);
+    }
+  }
+
+  /** True if the body stands on a stretch of ground covered in ice. */
+  onIce(body: Phaser.Physics.Arcade.Body): boolean {
+    if (body.bottom < this.level.groundY - 2) return false;
+    return this.level.ice.some(([a, b]) => body.center.x >= a && body.center.x <= b);
+  }
+
+  /** Maria's backup-dancer elves cartwheel in from the arena edges. */
+  spawnBackupElves(n: number): void {
+    const a = this.level.arena;
+    for (let i = 0; i < n; i++) {
+      this.time.delayedCall(i * 400, () => {
+        if (!this.bossActive || !this.boss.alive) return;
+        const left = i % 2 === 0;
+        const x = left ? a.x1 + 40 : a.x2 - 30;
+        const e = new Elf(this, { x, y: this.level.groundY - 60, minX: a.x1 + 30, maxX: a.x2 - 20, scale: 1, variant: i % 3 });
+        e.summoned = true;
+        burst(this, x, this.level.groundY - 40, 0.4);
+        this.physics.add.collider(e, this.solids);
+        this.physics.add.collider(e, this.oneWays);
+        this.physics.add.collider(e, this.gate);
+        this.enemies.push(e);
+      });
+    }
+  }
+
+  /** An icicle from Maria's shattered high note, dropping straight down. */
+  dropIcicle(x: number, y: number): void {
+    const s = this.enemyShots.create(x, y, 'shot_icicle') as Phaser.Physics.Arcade.Image;
+    s.setScale(1 / ART).setDepth(18);
+    (s.body as Phaser.Physics.Arcade.Body).setSize(4 * ART, 12 * ART);
+    s.setVelocity(0, 40);
+    s.setData({ born: this.time.now, icicle: true, dmg: TUNING.maria.icicle });
+    sfx.icicle();
+  }
+
   /** Lobs a spinning candy cane on an arc that lands at (tx, ty). */
   throwCandyCane(x: number, y: number, tx: number, ty: number): void {
     const t = TUNING.elf;
@@ -377,13 +496,13 @@ export class GameScene extends Phaser.Scene {
     for (const obj of this.enemyShots.getChildren().slice()) {
       const s = obj as Phaser.Physics.Arcade.Image;
       if (!s.active) continue;
-      s.rotation += (Math.sign(s.body!.velocity.x) || 1) * delta * 0.014;
+      if (!s.getData('icicle')) s.rotation += (Math.sign(s.body!.velocity.x) || 1) * delta * 0.014;
       if (time - (s.getData('born') as number) > 3000 || s.y > this.level.height + 40) {
         s.destroy();
         continue;
       }
       if (pr && Phaser.Geom.Intersects.RectangleToRectangle(s.getBounds(), pr)) {
-        p.hurt(TUNING.elf.cane, s.x);
+        p.hurt((s.getData('dmg') as number | undefined) ?? TUNING.elf.cane, s.x);
         s.destroy();
       }
     }
@@ -487,6 +606,11 @@ export class GameScene extends Phaser.Scene {
         GameState.grantPower('menorah');
         sfx.power();
         this.events.emit('toast', 'CHANUKAH MENORAH! CANDLE SHOTS: K / RIGHT-CLICK / RT', '#ffd43b', 4000);
+      } else if (def.type === 'muhindi') {
+        GameState.grantPower('grenade');
+        this.player.activePower = GameState.save.powers.indexOf('grenade');
+        sfx.power();
+        this.events.emit('toast', 'KWANZAA MUHINDI! CORN GRENADES. SWITCH POWERS: Q / Y', '#ffd43b', 4000);
       } else if (def.type === 'health') {
         const fresh = !GameState.save.minorsCollected.includes(def.id);
         GameState.collectMinor(def.id, 'health', TUNING.minor.health, 0);
@@ -545,7 +669,7 @@ export class GameScene extends Phaser.Scene {
     const left = (this.gate.body as Phaser.Physics.Arcade.StaticBody).right;
     this.physics.world.setBounds(left, -200, a.x2 - left, this.level.height + 400);
     this.cameras.main.setBounds(a.x1, 0, a.x2 - a.x1, this.level.height);
-    this.events.emit('toast', 'BEACON', '#ffd43b', 2000);
+    this.events.emit('toast', this.level.bossName, '#ffd43b', 2000);
     this.boss.activate();
   }
 
@@ -554,7 +678,8 @@ export class GameScene extends Phaser.Scene {
     this.gate.disableBody(false, true);
     this.physics.world.setBounds(0, -200, this.level.width, this.level.height + 400);
     this.cameras.main.setBounds(0, 0, this.level.width, this.level.height);
-    for (const e of this.enemies) if (e instanceof Reindeer && e.alive) e.takeHit(999, e.x);
+    for (const e of this.enemies) if ((e instanceof Reindeer || e.summoned) && e.alive) e.takeHit(999, e.x);
+    this.enemyShots.clear(true, true);
     if (!won) this.boss.reset();
   }
 
@@ -637,7 +762,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   onBossDefeated(): void {
-    this.events.emit('toast', 'BEACON DEFEATED!', '#ffd43b', 2500);
+    this.events.emit('toast', `${this.level.bossName} DEFEATED!`, '#ffd43b', 2500);
     this.checkClear();
     if (!this.cleared) {
       this.time.delayedCall(2600, () => {
@@ -663,6 +788,7 @@ export class GameScene extends Phaser.Scene {
       seconds: Math.round((this.time.now - this.startTime) / 1000),
       collected: this.collected.size,
       total: this.level.pickups.length,
+      level: this.level.id,
     };
     this.time.delayedCall(3800, () => {
       this.cameras.main.fadeOut(600, 0, 0, 0);

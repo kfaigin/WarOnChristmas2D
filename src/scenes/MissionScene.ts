@@ -19,16 +19,27 @@ const MISSIONS: Record<string, Mission> = {
     goal: 'Destroy Christmas in the suburbs!',
     objectives: ['Destroy 80% of All Christmas Decorations', 'Find All 5 Collectibles', 'Defeat Beacon!'],
   },
+  townsquare: {
+    title: 'Mission 2: Town Square',
+    story:
+      'Every December the whole town crowds into the square to skate, sip cocoa, shop for gifts and gawk at the giant civic tree. ' +
+      'Tonight pop superstar Maria Candy headlines the holiday concert on the bandstand. The show must not go on.',
+    goal: 'Destroy Christmas in Town Square!',
+    objectives: ['Destroy 80% of All Christmas Decorations', 'Find All 5 Collectibles', 'Defeat Maria Candy!'],
+  },
 };
 
 /** Title card shown before each level; waits for any key, click or gamepad button. */
 export class MissionScene extends Phaser.Scene {
+  private level = 'suburbs';
+
   constructor() {
     super('Mission');
   }
 
   create(data: { level?: string }): void {
-    const m = MISSIONS[data?.level ?? 'suburbs'] ?? MISSIONS.suburbs;
+    this.level = data?.level && MISSIONS[data.level] ? data.level : 'suburbs';
+    const m = MISSIONS[this.level];
     uiCam(this);
     backdrop(this);
     this.add.rectangle(480, 270, 960, 540, 0x05070f, 0.65).setDepth(50);
@@ -51,7 +62,7 @@ export class MissionScene extends Phaser.Scene {
       sfx.pickup();
       requestLandscape();
       this.cameras.main.fadeOut(300, 0, 0, 0);
-      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Game'));
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Game', { level: this.level }));
     };
     // Ignore auto-repeat so the key held from the title menu can't skip the card.
     this.input.keyboard!.on('keydown', (e: KeyboardEvent) => !e.repeat && go());

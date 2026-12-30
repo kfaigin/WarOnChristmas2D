@@ -11,9 +11,17 @@ export type PropKind =
   | 'tree'
   | 'bigtree'
   | 'santa'
-  | 'deerlights';
+  | 'deerlights'
+  | 'garland'
+  | 'banner'
+  | 'shopwin'
+  | 'nativity'
+  | 'inflatable'
+  | 'civictree';
 
-export const PROP_SIZE: Record<PropKind, 'small' | 'medium' | 'large'> = {
+export type PropSize = 'small' | 'medium' | 'large' | 'huge';
+
+export const PROP_SIZE: Record<PropKind, PropSize> = {
   wreath: 'small',
   lights: 'small',
   candles: 'small',
@@ -23,6 +31,12 @@ export const PROP_SIZE: Record<PropKind, 'small' | 'medium' | 'large'> = {
   bigtree: 'large',
   santa: 'large',
   deerlights: 'large',
+  garland: 'small',
+  banner: 'small',
+  shopwin: 'medium',
+  nativity: 'medium',
+  inflatable: 'large',
+  civictree: 'huge',
 };
 
 type Ctx = CanvasRenderingContext2D;
@@ -145,6 +159,55 @@ export function generateTiles(scene: Phaser.Scene): void {
       ctx.fill();
     }
     snowCap(ctx, 16, 2.8);
+  }, SCENERY_RES);
+  makeTex(scene, 'tile_awning', 16, 6, ({ ctx }) => {
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = i % 2 ? '#f8f9fa' : '#c92a2a';
+      ctx.fillRect(i * 4, 0, 4, 4.4);
+      ctx.beginPath();
+      ctx.arc(i * 4 + 2, 4.4, 2, 0, Math.PI);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(0, 3.6, 16, 0.8);
+    snowCap(ctx, 16, 1.2);
+  }, SCENERY_RES);
+  makeTex(scene, 'tile_stone', 16, 8, ({ ctx }) => {
+    ctx.fillStyle = vgrad(ctx, 0, 8, ['#b8a48c', '#9c8670', '#6e5c4a']);
+    ctx.fillRect(0, 0, 16, 8);
+    ctx.fillStyle = 'rgba(60,45,30,0.5)';
+    ctx.fillRect(0, 4, 16, 0.4);
+    for (const x of [3, 11]) ctx.fillRect(x, 0, 0.4, 4);
+    for (const x of [7, 15]) ctx.fillRect(x, 4, 0.4, 4);
+    snowCap(ctx, 16, 2);
+  }, SCENERY_RES);
+  makeTex(scene, 'tile_wood', 16, 6, ({ ctx }) => {
+    ctx.fillStyle = vgrad(ctx, 0, 6, ['#f1f3f5', '#dee2e6', '#adb5bd']);
+    ctx.fillRect(0, 0, 16, 6);
+    ctx.fillStyle = '#c92a2a';
+    ctx.fillRect(0, 3, 16, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    for (const x of [0, 8]) ctx.fillRect(x, 0, 0.3, 6);
+    snowCap(ctx, 16, 1.4);
+  }, SCENERY_RES);
+  makeTex(scene, 'tile_metal', 16, 5, ({ ctx }) => {
+    ctx.fillStyle = vgrad(ctx, 0, 5, ['#74c0fc', '#339af0', '#1864ab']);
+    ctx.fillRect(0, 0, 16, 5);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let x = 1; x < 16; x += 2) ctx.fillRect(x, 1.6, 1, 0.5);
+    snowCap(ctx, 16, 1.1);
+  }, SCENERY_RES);
+  makeTex(scene, 'tile_ice', 16, 16, ({ ctx }) => {
+    ctx.fillStyle = vgrad(ctx, 0, 16, ['#e7f5ff', '#a5d8ff', '#4dabf7']);
+    ctx.fillRect(0, 0, 16, 16);
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 0.25;
+    ctx.beginPath();
+    ctx.moveTo(1, 2);
+    ctx.lineTo(7, 3.5);
+    ctx.moveTo(9, 1.5);
+    ctx.lineTo(15, 2.6);
+    ctx.stroke();
   }, SCENERY_RES);
   makeTex(scene, 'gate', 12, 96, ({ ctx }) => {
     ctx.fillStyle = 'rgba(20,24,28,0.85)';

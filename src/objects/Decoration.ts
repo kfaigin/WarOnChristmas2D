@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ART, TUNING } from '../config';
-import { PROP_SIZE, PropKind } from '../art/props';
+import { PROP_SIZE, PropKind, PropSize } from '../art/props';
 import { chips } from '../systems/effects';
 import { sfx } from '../systems/sfx';
 import type { PropDef } from '../levels/suburbs';
@@ -8,7 +8,7 @@ import type { PropDef } from '../levels/suburbs';
 export class Decoration extends Phaser.GameObjects.Image {
   readonly id: string;
   readonly kind: PropKind;
-  readonly size: 'small' | 'medium' | 'large';
+  readonly size: PropSize;
   readonly value: number;
   readonly reveals?: string;
   hp: number;
@@ -29,7 +29,8 @@ export class Decoration extends Phaser.GameObjects.Image {
   /** Punch breaks small/medium props; large props need a stomp or several punches. Returns true if it broke. */
   hit(dmg: number, heavy: boolean): boolean {
     if (this.broken) return false;
-    if (heavy || this.size !== 'large') this.hp = 0;
+    if (this.size === 'huge') this.hp -= heavy ? dmg * 2 : dmg;
+    else if (heavy || this.size !== 'large') this.hp = 0;
     else this.hp -= dmg;
     if (this.hp <= 0) {
       this.broken = true;

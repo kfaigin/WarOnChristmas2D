@@ -1,11 +1,16 @@
 import Phaser from 'phaser';
 import { version } from '../../package.json';
 import { GameState } from '../systems/GameState';
+import { furthestLevel } from '../levels';
 import { ART } from '../config';
 import { IS_IOS, IS_STANDALONE, IS_TOUCH } from '../systems/touch';
 import { backdrop, createMenu, label, MenuItem, uiCam } from './menu';
 
 export class TitleScene extends Phaser.Scene {
+  private get continueLevel(): string {
+    return furthestLevel(GameState.save.unlockedLevel);
+  }
+
   constructor() {
     super('Title');
   }
@@ -34,7 +39,7 @@ export class TitleScene extends Phaser.Scene {
     if (hasSave) {
       items.push({
         label: 'CONTINUE',
-        action: () => this.go(GameState.save.cleared.includes('suburbs') ? 'Continue' : 'Mission'),
+        action: () => this.go(GameState.save.cleared.includes(this.continueLevel) ? 'Continue' : 'Mission'),
       });
     }
     items.push({
@@ -77,7 +82,7 @@ export class TitleScene extends Phaser.Scene {
   private go(scene: string): void {
     this.cameras.main.fadeOut(300, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () =>
-      this.scene.start(scene, scene === 'Continue' ? { replay: true } : undefined),
+      this.scene.start(scene, scene === 'Continue' ? { replay: true, level: this.continueLevel } : { level: this.continueLevel }),
     );
   }
 }

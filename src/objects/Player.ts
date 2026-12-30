@@ -156,7 +156,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     const speed = T.speed * (monkey ? TUNING.monkey.speedMult : 1);
     if (controllable) {
-      const accel = (ground ? T.accel : T.airAccel) * (delta / 1000);
+      const ice = ground && this.scene.onIce(this.body);
+      const accel = (ice ? T.accel * 0.14 : ground ? T.accel : T.airAccel) * (delta / 1000);
       const vx = this.body.velocity.x;
       const target = dir * speed;
       this.setVelocityX(vx < target ? Math.min(target, vx + accel) : Math.max(target, vx - accel));
@@ -223,10 +224,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // ranged power
     const power = GameState.save.powers[this.activePower];
     if (controllable && power && (c.firePressed || c.fireHeld) && time >= this.nextShot) {
-      this.nextShot = time + TUNING.candle.cooldown;
+      this.nextShot = time + (power === 'grenade' ? TUNING.grenade.cooldown : TUNING.candle.cooldown);
       const aim = c.aim ?? new Phaser.Math.Vector2(this.facing, 0);
       if (Math.abs(aim.x) > 0.2) this.facing = Math.sign(aim.x);
-      this.scene.fireCandle(this.x + this.facing * 6 * this.sz, this.body.top + 9 * this.sz, aim);
+      const fx = this.x + this.facing * 6 * this.sz;
+      const fy = this.body.top + 9 * this.sz;
+      if (power === 'grenade') this.scene.fireGrenade(fx, fy, aim);
+      else this.scene.fireCandle(fx, fy, aim);
     }
     if (c.switchPressed) this.scene.switchPower();
 

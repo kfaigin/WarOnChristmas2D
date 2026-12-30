@@ -80,8 +80,9 @@ export class HudScene extends Phaser.Scene {
 
     // ranged power
     const power = GameState.save.powers[p.activePower];
-    this.powerIcon.setVisible(!!power);
-    this.texts.power.setText(power ? 'CANDLES  K / R-CLICK' : 'NO POWER YET');
+    this.powerIcon.setVisible(!!power).setTexture(power === 'grenade' ? 'pickup_muhindi' : 'pickup_menorah');
+    const many = GameState.save.powers.length > 1 ? '  (Q SWITCH)' : '';
+    this.texts.power.setText(power ? `${power === 'grenade' ? 'CORN GRENADES' : 'CANDLES'}  K / R-CLICK${many}` : 'NO POWER YET');
     this.texts.power.setColor(power ? '#ffd43b' : '#868e96');
 
     // quota / collectibles / boss checklist
@@ -98,12 +99,12 @@ export class HudScene extends Phaser.Scene {
     const allFound = gs.collected.size >= total;
     this.texts.collect.setText(`${check(allFound)} COLLECTIBLES ${gs.collected.size}/${total}`);
     this.texts.collect.setColor(allFound ? '#69db7c' : '#ffffff');
-    this.texts.boss.setText(`${check(gs.bossDefeated)} BOSS: BEACON`);
+    this.texts.boss.setText(`${check(gs.bossDefeated)} BOSS: ${gs.level.bossName}`);
     this.texts.boss.setColor(gs.bossDefeated ? '#69db7c' : '#ffffff');
 
     // boss bar
     const showBoss = gs.bossActive && gs.boss.alive;
-    this.texts.bossName.setVisible(showBoss).setText('BEACON');
+    this.texts.bossName.setVisible(showBoss).setText(gs.level.bossName);
     if (showBoss) this.bar(230, 502, 500, 12, gs.boss.health / gs.boss.maxHealth, 0xffd43b, 0x3b2f2f);
   }
 }
