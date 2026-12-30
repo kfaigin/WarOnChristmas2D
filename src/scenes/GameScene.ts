@@ -9,6 +9,7 @@ import { Elf } from '../objects/Elf';
 import { Reindeer } from '../objects/Reindeer';
 import { Beacon } from '../objects/Beacon';
 import { Controls } from '../systems/Controls';
+import { IS_TOUCH, showTouchControls } from '../systems/touch';
 import { GameState } from '../systems/GameState';
 import { burst, floatText } from '../systems/effects';
 import { sfx } from '../systems/sfx';
@@ -189,11 +190,40 @@ export class GameScene extends Phaser.Scene {
       this.events.emit('toast', 'SMASH 80% OF DECOR, FIND 5 COLLECTIBLES, BEAT THE BOSS', '#ffd43b', 3200),
     );
     this.events.once('shutdown', () => this.scene.stop('Hud'));
+    const hideTouch = () => showTouchControls(false);
+    const showTouch = () => showTouchControls(true);
+    showTouch();
+    this.events.on('pause', hideTouch);
+    this.events.on('resume', showTouch);
+    this.events.once('shutdown', () => {
+      hideTouch();
+      this.events.off('pause', hideTouch).off('resume', showTouch);
+    });
+  }
+
+  /** Touch aim assist: the nearest enemy ahead of the player, within roughly a screen. */
+  private autoAim(origin: { x: number; y: number }): Phaser.Math.Vector2 | null {
+    const p = this.player;
+    let best: Phaser.Math.Vector2 | null = null;
+    let bestD = Infinity;
+    for (const e of [...this.enemies, ...(this.bossActive ? [this.boss] : [])]) {
+      if (!e.alive) continue;
+      const v = new Phaser.Math.Vector2(e.body.center.x - origin.x, e.body.center.y - origin.y);
+      if (Math.abs(v.x) > 220 || Math.abs(v.y) > 140 || (Math.abs(v.x) > 12 && Math.sign(v.x) !== p.facing)) continue;
+      const d = v.lengthSq();
+      if (d < bestD) {
+        bestD = d;
+        best = v;
+      }
+    }
+    return best?.normalize() ?? null;
   }
 
   update(time: number, delta: number): void {
     const c = this.controls;
-    c.update({ x: this.player.x, y: this.player.body.top + 9 * this.player.sz });
+    const origin = { x: this.player.x, y: this.player.body.top + 9 * this.player.sz };
+    c.update(origin);
+    if (IS_TOUCH && !c.aim) c.aim = this.autoAim(origin);
     if (c.pausePressed) {
       this.scene.launch('Pause');
       this.scene.pause();

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FONT, FONT_SCALE, SCENERY_RES, UI_ZOOM } from '../config';
 import { sfx } from '../systems/sfx';
+import { requestLandscape } from '../systems/touch';
 
 export interface MenuItem {
   label: string;
@@ -33,6 +34,7 @@ export function createMenu(scene: Phaser.Scene, x: number, y: number, items: Men
     done = true;
     sfx.unlock();
     sfx.pickup();
+    requestLandscape();
     items[index].action();
   };
   const move = (d: number) => {

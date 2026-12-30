@@ -1,3 +1,5 @@
+import { IS_TOUCH } from './systems/touch';
+
 /** True when WebGL is a CPU renderer (SwiftShader, llvmpipe), which cannot fill a 1080p canvas at 60 FPS. */
 function softwareGL(): boolean {
   try {
@@ -13,13 +15,13 @@ function softwareGL(): boolean {
 
 /**
  * Render scale: 2 draws a 1920x1080 canvas, 1 draws 960x540 (same view, softer art).
- * Picked once at startup from the screen size and GPU; `?hd=1` / `?hd=0` force it.
+ * Picked once at startup from the screen size and GPU (phones and tablets get 1); `?hd=1` / `?hd=0` force it.
  */
 export const RES: 1 | 2 = (() => {
   const hd = new URLSearchParams(location.search).get('hd');
   if (hd === '1' || hd === '0') return hd === '1' ? 2 : 1;
   const px = Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1);
-  return px > 1100 && !softwareGL() ? 2 : 1;
+  return px > 1100 && !IS_TOUCH && !softwareGL() ? 2 : 1;
 })();
 
 export const GAME_W = 960 * RES;
