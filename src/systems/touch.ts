@@ -7,7 +7,10 @@ import { sfx } from './sfx';
  */
 const param = new URLSearchParams(location.search).get('touch');
 export const IS_TOUCH =
-  param === '1' || (param !== '0' && navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches);
+  param === '1' ||
+  (param !== '0' &&
+    navigator.maxTouchPoints > 0 &&
+    (matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)));
 
 export const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const IS_STANDALONE =
