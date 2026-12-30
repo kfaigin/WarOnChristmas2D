@@ -14,7 +14,7 @@ export interface HouseDef {
 }
 export interface PlatformDef { x1: number; x2: number; y: number; kind: PlatformKind }
 export interface PropDef { id: string; kind: PropKind; x: number; y: number; reveals?: string; scale?: number }
-export interface ElfDef { x: number; y: number; minX: number; maxX: number; scale: number; variant: number }
+export interface ElfDef { x: number; y: number; minX: number; maxX: number; scale: number; variant: number; dancer?: boolean }
 export interface PickupDef { id: string; type: 'menorah' | 'muhindi' | 'health' | 'meter'; x: number; y: number; hidden?: boolean }
 export interface MobDef { type: 'fairy' | 'tree'; x: number; y: number; minX: number; maxX: number; scale: number }
 /** Code-drawn town-square building facade, bottom-left anchored on the ground. */

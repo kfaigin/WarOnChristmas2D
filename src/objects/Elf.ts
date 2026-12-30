@@ -17,26 +17,47 @@ export class Elf extends Enemy {
   private nextThrow = 0;
   private minX: number;
   private maxX: number;
-  private variant: number;
+  /** Texture prefix: `elfN`, or `dancer` for Maria Candy's sparkly silver backup dancers. */
+  private pre: string;
+  private sparkles?: Phaser.GameObjects.Particles.ParticleEmitter;
   private glow: Phaser.GameObjects.Image;
   private glowPhase = Math.random() * Math.PI * 2;
 
   constructor(scene: GameScene, def: ElfDef) {
     const t = TUNING.elf;
     const hp = Math.round(Phaser.Math.Linear(t.minHealth, t.maxHealth, Phaser.Math.Clamp((def.scale - 0.8) / 0.7, 0, 1)) / 5) * 5;
-    super(scene, def.x, def.y - 8 * def.scale, `elf${def.variant}_walk0`, hp);
-    this.variant = def.variant;
+    const pre = def.dancer ? 'dancer' : `elf${def.variant}`;
+    super(scene, def.x, def.y - 8 * def.scale, `${pre}_walk0`, hp);
+    this.pre = pre;
     this.minX = def.minX;
     this.maxX = def.maxX;
     this.contactDamage = t.contact;
     this.setScale(def.scale / ART);
-    this.body.setSize(8 * ART, 14 * ART).setOffset(10 * ART, 2 * ART);
+    // Dancer frames are 32x20 (room for jazz hands); regular elf frames are 28x16. Body stays centred on the feet.
+    if (def.dancer) this.body.setSize(8 * ART, 14 * ART).setOffset(12 * ART, 6 * ART);
+    else this.body.setSize(8 * ART, 14 * ART).setOffset(10 * ART, 2 * ART);
     this.setDepth(15);
     this.dir = Math.random() > 0.5 ? 1 : -1;
-    this.play(`elf${this.variant}_walk`);
+    this.play(`${this.pre}_walk`);
     this.glow = scene.add.image(this.x, this.y, `${this.texture.key}_glow`).setDepth(14);
+    if (def.dancer) {
+      this.sparkles = scene.add.particles(0, 0, 'spark', {
+        follow: this,
+        followOffset: { x: 0, y: -6 * def.scale },
+        emitZone: { type: 'random', source: new Phaser.Geom.Rectangle(-9 * def.scale, -9 * def.scale, 18 * def.scale, 16 * def.scale), quantity: 1 } as Phaser.Types.GameObjects.Particles.EmitZoneData,
+        frequency: 110,
+        lifespan: { min: 250, max: 500 },
+        speed: { min: 3, max: 10 },
+        scale: { start: 0.35, end: 0 },
+        tint: [0xffffff, 0xe9ecef, 0xd0ebff, 0xced4da],
+        blendMode: Phaser.BlendModes.ADD,
+      }).setDepth(16);
+    }
     scene.events.on('postupdate', this.syncGlow, this);
-    this.once(Phaser.GameObjects.Events.DESTROY, () => scene.events.off('postupdate', this.syncGlow, this));
+    this.once(Phaser.GameObjects.Events.DESTROY, () => {
+      scene.events.off('postupdate', this.syncGlow, this);
+      this.sparkles?.destroy();
+    });
   }
 
   /** Magical pulsing halo so elves stand out against the busy, festive scenery. Synced after physics moves the elf. */
@@ -53,6 +74,8 @@ export class Elf extends Enemy {
     super.defeat();
     this.scene.events.off('postupdate', this.syncGlow, this);
     this.glow.destroy();
+    this.sparkles?.destroy();
+    this.sparkles = undefined;
   }
 
   protected defeatSound(): void {
@@ -73,7 +96,7 @@ export class Elf extends Enemy {
         else if (this.x > this.maxX) this.dir = -1;
         this.setVelocityX(this.dir * TUNING.elf.speed);
         this.setFlipX(this.dir < 0);
-        if (!this.anims.isPlaying) this.play(`elf${this.variant}_walk`);
+        if (!this.anims.isPlaying) this.play(`${this.pre}_walk`);
         if (!player.dead && sameLevel && Math.abs(dx) < reach && time >= this.nextAttack) {
           this.mode = 'windup';
           this.modeUntil = time + 420;
@@ -81,7 +104,7 @@ export class Elf extends Enemy {
           this.setFlipX(this.dir < 0);
           this.setVelocityX(0);
           this.stop();
-          this.setTexture(`elf${this.variant}_windup`);
+          this.setTexture(`${this.pre}_windup`);
         } else if (this.canThrow(time, dx, player.y - this.y)) {
           this.mode = 'aim';
           this.modeUntil = time + 520;
@@ -89,7 +112,7 @@ export class Elf extends Enemy {
           this.setFlipX(this.dir < 0);
           this.setVelocityX(0);
           this.stop();
-          this.setTexture(`elf${this.variant}_windup`);
+          this.setTexture(`${this.pre}_windup`);
         }
         break;
       }
@@ -100,7 +123,7 @@ export class Elf extends Enemy {
           this.clearTint();
           this.mode = 'throw';
           this.modeUntil = time + 260;
-          this.setTexture(`elf${this.variant}_swipe`);
+          this.setTexture(`${this.pre}_swipe`);
           const lead = Phaser.Math.Clamp(player.body.velocity.x * 0.25, -40, 40);
           this.scene.throwCandyCane(this.x + this.dir * 6 * this.sz, this.body.top + 2, player.x + lead, player.body.center.y);
           this.nextThrow = time + TUNING.elf.caneCooldown * Phaser.Math.FloatBetween(0.8, 1.3);
@@ -114,7 +137,7 @@ export class Elf extends Enemy {
           this.clearTint();
           this.mode = 'swipe';
           this.modeUntil = time + 180;
-          this.setTexture(`elf${this.variant}_swipe`);
+          this.setTexture(`${this.pre}_swipe`);
           const w = 14 * this.sz;
           const rect = new Phaser.Geom.Rectangle(
             this.dir > 0 ? this.x : this.x - w,
@@ -129,7 +152,7 @@ export class Elf extends Enemy {
         if (time >= this.modeUntil) {
           this.mode = 'patrol';
           this.nextAttack = time + 800;
-          this.play(`elf${this.variant}_walk`);
+          this.play(`${this.pre}_walk`);
         }
         break;
     }

@@ -480,7 +480,7 @@ export class GameScene extends Phaser.Scene {
         if (!this.bossActive || !this.boss.alive) return;
         const left = i % 2 === 0;
         const x = left ? a.x1 + 40 : a.x2 - 30;
-        const e = new Elf(this, { x, y: this.level.groundY - 60, minX: a.x1 + 30, maxX: a.x2 - 20, scale: 1, variant: i % 3 });
+        const e = new Elf(this, { x, y: this.level.groundY - 60, minX: a.x1 + 30, maxX: a.x2 - 20, scale: 1, variant: i % 3, dancer: true });
         e.summoned = true;
         burst(this, x, this.level.groundY - 40, 0.4);
         this.physics.add.collider(e, this.solids);

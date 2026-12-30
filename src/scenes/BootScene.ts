@@ -25,6 +25,7 @@ export class BootScene extends Phaser.Scene {
     generateTiles(this);
     const elfFrames = [0, 1, 2].flatMap((v) => ['walk0', 'walk1', 'walk2', 'walk3', 'windup', 'swipe'].map((f) => `elf${v}_${f}`));
     makeGlowTextures(this, elfFrames, '#fff176', 8, 5);
+    makeGlowTextures(this, ['walk0', 'walk1', 'walk2', 'walk3', 'windup', 'swipe'].map((f) => `dancer_${f}`), '#e3f2ff', 8, 5);
     GameState.load();
     this.scene.start('Title');
   }
