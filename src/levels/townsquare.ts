@@ -34,16 +34,21 @@ export function buildTownSquare(): LevelDef {
   const fairy = (x: number, y: number, range: number) => mobs.push({ type: 'fairy', x, y, minX: x - range, maxX: x + range, scale: 1 });
   const tree = (x: number, minX: number, maxX: number, scale = 1) => mobs.push({ type: 'tree', x, y: G, minX, maxX, scale });
 
-  /** A shop, cafe or diner: awning over the door, a sign ledge, flat roof. */
-  const store = (kind: 'shop' | 'cafe' | 'diner', x: number, w: number, h: number, sign: string) => {
+  type Style = NonNullable<BuildingDef['style']>;
+  /** A village storefront: awning over the display window, a balcony ledge, a walkable roof line with a decorative roof above. */
+  const store = (kind: 'shop' | 'cafe' | 'diner', x: number, w: number, h: number, sign: string, style: Style) => {
     const floors = h > 120 ? [44, 92] : [44];
-    buildings.push({ key: `bld_${buildings.length}`, kind, x, w, h, floors, sign, seed: seed++ });
+    buildings.push({ key: `bld_${buildings.length}`, kind, x, w, h, floors, sign, seed: seed++, style, ledge: floors[floors.length - 1] + 30 });
     const awning = plat(x + w * 0.08, x + w * 0.62, G - 34, 'awning');
     const ledge = plat(x + w * 0.45, x + w - 4, G - floors[floors.length - 1] - 30, 'stone');
     const roof = plat(x - 4, x + w + 4, G - h, 'stone');
     prop('shopwin', x + w * 0.8, G);
     prop('garland', x + w * 0.35, awning.y);
     prop('garland', x + w * 0.72, ledge.y);
+    // garlands hung under the eaves and over the door
+    const n = Math.max(2, Math.floor((w - 8) / 46));
+    for (let i = 0; i < n; i++) prop('garland', x + 4 + ((w - 8) * (i + 0.5)) / n, roof.y + 18);
+    prop('garland', x + w * 0.66 + 6, G - 22);
     prop('lights', x + w * 0.25, roof.y);
     prop('wreath', x + w * 0.75, roof.y);
     return { awning, ledge, roof };
@@ -56,15 +61,15 @@ export function buildTownSquare(): LevelDef {
 
   let x = 300;
   // block 1: shops
-  store('shop', x, 170, 118, 'TOYS');
+  store('shop', x, 170, 118, 'Claus & Effect Toys', 'gable');
   elf(x + 200, G, x + 175, x + 245);
   x += 260;
-  const s2 = store('cafe', x, 160, 110, 'COFFEE');
+  const s2 = store('cafe', x, 160, 110, 'Fa La La Latte', 'side');
   elf(s2.awning.x1 + 20, s2.awning.y, s2.awning.x1 + 4, s2.awning.x2 - 4);
   prop('banner', x + 190, G);
   fairy(x + 200, G - 90, 60);
   x += 250;
-  const s3 = store('shop', x, 200, 150, 'GIFTS');
+  const s3 = store('shop', x, 200, 150, 'Yule Love It Gifts', 'mansard');
   elf(s3.roof.x1 + 30, s3.roof.y, s3.roof.x1 + 6, s3.roof.x2 - 6);
   const perch = plat(x + 86, x + 114, s3.roof.y - 46, 'stone');
   pickups.push({ id: 'minor_th1', type: 'health', x: x + 100, y: perch.y - 14 });
@@ -79,7 +84,7 @@ export function buildTownSquare(): LevelDef {
   checkpoints.push({ x: x - 30, y: G });
 
   // block 2: diner, cafe, bandstand
-  const d1 = store('diner', x, 210, 122, 'DINER');
+  const d1 = store('diner', x, 210, 122, "Season's Eatings", 'dutch');
   elf(x + 30, G, x + 10, x + 120);
   elf(d1.ledge.x1 + 10, d1.ledge.y, d1.ledge.x1 + 4, d1.ledge.x2 - 4);
   prop('santa', x + 250, G);
@@ -97,7 +102,7 @@ export function buildTownSquare(): LevelDef {
   elf(x + 100, stage.y, x + 20, x + 180);
   fairy(x + 100, G - 150, 80);
   x += 260;
-  const c2 = store('cafe', x, 160, 112, 'BAKERY');
+  const c2 = store('cafe', x, 160, 112, 'Dough the Halls', 'gable');
   tree(x + 80, x + 10, x + 150, 1.1);
   prop('inflatable', x + 200, G, 'minor_th2');
   pickups.push({ id: 'minor_th2', type: 'health', x: x + 200, y: G - 12, hidden: true });
@@ -154,7 +159,7 @@ export function buildTownSquare(): LevelDef {
   tree(x + 320, x + 300, x + 380, 1.4);
   fairy(x + 160, G - 200, 100);
   x += 420;
-  const s4 = store('shop', x, 180, 132, 'MUSIC');
+  const s4 = store('shop', x, 180, 132, 'Silent Night Records', 'side');
   elf(s4.awning.x1 + 20, s4.awning.y, s4.awning.x1 + 4, s4.awning.x2 - 4);
   x += 240;
 

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import '@fontsource/fredoka/600.css';
+import '@fontsource/lobster/400.css';
 import { GAME_H, GAME_W, TUNING } from './config';
 import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
@@ -13,7 +14,7 @@ import { initTouch } from './systems/touch';
 async function start(): Promise<void> {
   initTouch();
   try {
-    await document.fonts.load('600 16px "Fredoka"');
+    await Promise.all([document.fonts.load('600 16px "Fredoka"'), document.fonts.load('16px "Lobster"')]);
   } catch {
     /* fall back to monospace */
   }
