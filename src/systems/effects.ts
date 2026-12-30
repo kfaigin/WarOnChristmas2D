@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { FONT, FONT_SCALE, ZOOM } from '../config';
+import { IS_TOUCH } from './touch';
 
 const TINSEL = [0xffd43b, 0xe9ecef, 0xfab005, 0xced4da];
 const LIGHTS = [0xff4d4d, 0x51cf66, 0x4dabf7, 0xffd43b, 0xf783ac];
@@ -49,7 +50,7 @@ export function glitter(scene: Phaser.Scene, x: number, y: number, size = 1): vo
   const make = (count: number, cfg: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig, life: number) => {
     const e = scene.add.particles(x, y, 'spark', { tint, emitting: false, ...cfg });
     e.setDepth(51);
-    e.explode(Math.round(count * s));
+    e.explode(Math.round(count * s * (IS_TOUCH ? 0.5 : 1)));
     scene.time.delayedCall(life + 100, () => e.destroy());
   };
   make(70, { speed: { min: 60 * s, max: 260 * s }, angle: { min: 0, max: 360 }, lifespan: { min: 900, max: 1500 }, gravityY: 160, scale: { start: 1.4 * p, end: 0 } }, 1500);

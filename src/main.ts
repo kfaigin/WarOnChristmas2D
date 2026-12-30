@@ -8,8 +8,10 @@ import { HudScene } from './scenes/HudScene';
 import { PauseScene } from './scenes/PauseScene';
 import { ContinueScene } from './scenes/ContinueScene';
 import { MissionScene } from './scenes/MissionScene';
+import { initTouch } from './systems/touch';
 
 async function start(): Promise<void> {
+  initTouch();
   try {
     await document.fonts.load('600 16px "Fredoka"');
   } catch {

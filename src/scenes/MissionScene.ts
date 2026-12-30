@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { sfx } from '../systems/sfx';
+import { IS_TOUCH, requestLandscape } from '../systems/touch';
 import { backdrop, label, uiCam } from './menu';
 
 interface Mission {
@@ -39,7 +40,7 @@ export class MissionScene extends Phaser.Scene {
     label(this, 480, 360, m.objectives.map((o) => `- ${o}`).join('\n'), 12, '#ffffff')
       .setAlign('left')
       .setLineSpacing(8);
-    const prompt = label(this, 480, 465, '<Press any key to continue>', 10, '#ffffff');
+    const prompt = label(this, 480, 465, IS_TOUCH ? '<Tap to continue>' : '<Press any key to continue>', 10, '#ffffff');
     this.tweens.add({ targets: prompt, alpha: 0.3, duration: 600, yoyo: true, repeat: -1 });
 
     let done = false;
@@ -48,6 +49,7 @@ export class MissionScene extends Phaser.Scene {
       done = true;
       sfx.unlock();
       sfx.pickup();
+      requestLandscape();
       this.cameras.main.fadeOut(300, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Game'));
     };

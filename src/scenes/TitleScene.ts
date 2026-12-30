@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { version } from '../../package.json';
 import { GameState } from '../systems/GameState';
 import { ART } from '../config';
+import { IS_IOS, IS_STANDALONE, IS_TOUCH } from '../systems/touch';
 import { backdrop, createMenu, label, MenuItem, uiCam } from './menu';
 
 export class TitleScene extends Phaser.Scene {
@@ -45,7 +46,20 @@ export class TitleScene extends Phaser.Scene {
     });
     createMenu(this, 480, 230, items, 34);
 
-    label(
+    if (IS_TOUCH) {
+      label(
+        this,
+        480,
+        335,
+        'LEFT STICK: MOVE (PUSH UP/DOWN TO AIM)   JUMP   PUNCH (IN AIR = STOMP)\n' +
+          'FIRE POWER (AIMS AT THE NEAREST ENEMY AHEAD)   SWITCH POWER   ❚❚ PAUSE   ♪ MUTE',
+        8,
+        '#e9ecef',
+      );
+      if (IS_IOS && !IS_STANDALONE) {
+        label(this, 480, 380, 'For fullscreen on iPhone: tap Share, then "Add to Home Screen"', 8, '#ffd43b');
+      }
+    } else label(
       this,
       480,
       335,
