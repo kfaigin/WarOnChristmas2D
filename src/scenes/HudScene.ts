@@ -58,7 +58,7 @@ export class HudScene extends Phaser.Scene {
   update(time: number): void {
     const gs = this.game_;
     const p = gs.player;
-    if (!p) return;
+    if (!p || gs.scene.isPaused()) return;
     const g = this.g;
     g.clear();
     g.fillStyle(0x000000, 0.45).fillRoundedRect(6, 6, 252, 104, 6).fillRoundedRect(640, 6, 314, 66, 6);

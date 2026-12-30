@@ -7,6 +7,7 @@ export interface SaveData {
   meterBonus: number;
   minorsCollected: string[];
   cleared: string[];
+  monkeyIntroSeen: boolean;
 }
 
 const KEY = 'war-on-christmas-save-v1';
@@ -18,6 +19,7 @@ const fresh = (): SaveData => ({
   meterBonus: 0,
   minorsCollected: [],
   cleared: [],
+  monkeyIntroSeen: false,
 });
 
 class GameStateImpl {

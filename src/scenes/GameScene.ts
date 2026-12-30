@@ -18,6 +18,7 @@ import { IS_TOUCH, showTouchControls } from '../systems/touch';
 import { GameState } from '../systems/GameState';
 import { burst, chips, floatText } from '../systems/effects';
 import { sfx } from '../systems/sfx';
+import { Announcement, MENORAH_INTRO, MUHINDI_INTRO } from './AnnounceScene';
 
 interface PickupObj {
   def: PickupDef;
@@ -222,12 +223,28 @@ export class GameScene extends Phaser.Scene {
     const hideTouch = () => showTouchControls(false);
     const showTouch = () => showTouchControls(true);
     showTouch();
-    this.events.on('pause', hideTouch);
-    this.events.on('resume', showTouch);
+    // Scene clock jumps ahead on resume; don't let a pause eat the monkey timer.
+    let pausedAt = 0;
+    const onPause = () => {
+      hideTouch();
+      pausedAt = this.game.loop.time;
+    };
+    const onResume = () => {
+      showTouch();
+      if (this.player.monkeyUntil) this.player.monkeyUntil += this.game.loop.time - pausedAt;
+    };
+    this.events.on('pause', onPause);
+    this.events.on('resume', onResume);
     this.events.once('shutdown', () => {
       hideTouch();
-      this.events.off('pause', hideTouch).off('resume', showTouch);
+      this.events.off('pause', onPause).off('resume', onResume);
     });
+  }
+
+  /** Freeze the level behind a full-screen message until the player continues. */
+  announce(a: Announcement): void {
+    this.scene.launch('Announce', a);
+    this.scene.pause();
   }
 
   /** Touch aim assist: the nearest enemy ahead of the player, within roughly a screen. */
@@ -630,12 +647,12 @@ export class GameScene extends Phaser.Scene {
       if (def.type === 'menorah') {
         GameState.grantPower('menorah');
         sfx.power();
-        this.events.emit('toast', 'CHANUKAH MENORAH! CANDLE SHOTS: K / RIGHT-CLICK / RT', '#ffd43b', 4000);
+        this.announce(MENORAH_INTRO);
       } else if (def.type === 'muhindi') {
         GameState.grantPower('grenade');
         this.player.activePower = GameState.save.powers.indexOf('grenade');
         sfx.power();
-        this.events.emit('toast', 'KWANZAA MUHINDI! CORN GRENADES. SWITCH POWERS: Q / Y', '#ffd43b', 4000);
+        this.announce(MUHINDI_INTRO);
       } else if (def.type === 'health') {
         const fresh = !GameState.save.minorsCollected.includes(def.id);
         GameState.collectMinor(def.id, 'health', TUNING.minor.health, 0);

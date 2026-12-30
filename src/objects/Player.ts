@@ -4,6 +4,7 @@ import { GameState } from '../systems/GameState';
 import { sfx } from '../systems/sfx';
 import type { Controls } from '../systems/Controls';
 import type { GameScene } from '../scenes/GameScene';
+import { MONKEY_INTRO } from '../scenes/AnnounceScene';
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare scene: GameScene;
@@ -71,6 +72,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.y -= 12;
     this.setScale(TUNING.monkey.scale / ART);
     sfx.monkey();
+    if (!GameState.save.monkeyIntroSeen) {
+      GameState.save.monkeyIntroSeen = true;
+      GameState.persist();
+      this.play('m_idle');
+      this.scene.announce(MONKEY_INTRO);
+      return;
+    }
     this.scene.cameras.main.shake(300, 0.005);
     this.scene.events.emit('toast', "Darwin's theory of evolution activated!", '#ffd43b');
   }
