@@ -2,8 +2,8 @@ import deathUrl from '../assets/audio/death.mp3';
 import screamUrl from '../assets/audio/beacon_scream.mp3';
 import explosionUrl from '../assets/audio/beacon_explosion.mp3';
 import bellsUrl from '../assets/audio/sleighbells.mp3';
-/** The user's screen-change sound at 2x tempo, baked in twice back to back. */
-import screenChangeUrl from '../assets/audio/screenchange.mp3';
+/** The user's two-sleigh-bell screen-change sound. */
+import screenChangeUrl from '../assets/audio/screenchange_bells.mp3';
 
 const crashUrls = Object.values(
   import.meta.glob('../assets/audio/crash*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
