@@ -23,6 +23,9 @@ const hurtUrls = Object.values(
 const elfDieUrls = Object.values(
   import.meta.glob('../assets/audio/elfdie*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
 );
+const mariaVoiceUrls = Object.values(
+  import.meta.glob('../assets/audio/mariasing*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
+);
 /** Decoration kinds with their own break sounds; everything else crashes. */
 const breakPools: Record<string, string[]> = { lights: glassUrls, candles: candleUrls, wreath: wreathUrls };
 const pick = (urls: string[]): string => urls[Math.floor(Math.random() * urls.length)];
@@ -137,7 +140,7 @@ function noise(dur: number, vol: number): void {
 }
 
 export const sfx = {
-  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, screamUrl, explosionUrl, bellsUrl, screenChangeUrl].forEach((u) => void preload(u)),
+  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, ...mariaVoiceUrls, screamUrl, explosionUrl, bellsUrl, screenChangeUrl].forEach((u) => void preload(u)),
   death: () => sample(deathUrl, 0.9),
   toggleMute: () => {
     muted = !muted;
@@ -186,6 +189,8 @@ export const sfx = {
     tone(440, dur, 'sawtooth', 0.035, 30);
     tone(660, dur, 'triangle', 0.03, 40);
   },
+  /** One of the user's shout-sung clips, at random: Maria's serenade and high note. */
+  mariaVoice: () => sample(pick(mariaVoiceUrls), 0.8),
   mariaHigh: () => tone(1760, 0.7, 'sine', 0.05, 300),
   micThrow: () => tone(500, 0.3, 'triangle', 0.04, 500),
   icicle: () => tone(2400, 0.12, 'triangle', 0.04, -1200),
