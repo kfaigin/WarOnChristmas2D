@@ -49,7 +49,7 @@ export class Elf extends Enemy {
   }
 
   protected defeat(): void {
-    glitter(this.scene, this.x, this.y - this.displayHeight / 2, Math.max(0.8, this.sz));
+    glitter(this.scene, this.x, this.y - this.displayHeight / 2, this.displayHeight);
     super.defeat();
     this.scene.events.off('postupdate', this.syncGlow, this);
     this.glow.destroy();
