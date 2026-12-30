@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ART, GAME_H, GAME_W, SCENERY_RES, TUNING, ZOOM } from '../config';
 import { generateHouse, HOUSE_STYLES } from '../art/scenery';
-import { generateBuilding } from '../art/town';
+import { addSkaters, generateBuilding } from '../art/town';
 import { LevelDef, PickupDef } from '../levels/suburbs';
 import { buildLevel } from '../levels';
 import { Player } from '../objects/Player';
@@ -40,6 +40,7 @@ const PLATFORM_TEX: Record<string, [string, number]> = {
   stone: ['tile_stone', 8],
   wood: ['tile_wood', 6],
   metal: ['tile_metal', 5],
+  ice: ['tile_iceplat', 6],
 };
 
 const bodyRect = (b: Phaser.Physics.Arcade.Body) => new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height);
@@ -123,6 +124,7 @@ export class GameScene extends Phaser.Scene {
     for (const b of L.buildings) {
       generateBuilding(this, b);
       this.add.image(b.x, G, b.key).setOrigin(0, 1).setScale(1 / SCENERY_RES).setDepth(b.key === 'bld_arena' ? 1 : 2);
+      if (b.kind === 'rink') addSkaters(this, b, G);
     }
 
     // terrain
@@ -134,7 +136,7 @@ export class GameScene extends Phaser.Scene {
       this.add.tileSprite((x1 + x2) / 2, G + 8, x2 - x1, 16, 'tile_ground').setTileScale(1 / SCENERY_RES).setDepth(6);
     }
     for (const [x1, x2] of L.ice) {
-      this.add.tileSprite((x1 + x2) / 2, G + 3, x2 - x1, 6, 'tile_ice').setTileScale(1 / SCENERY_RES).setDepth(6.1);
+      this.add.tileSprite((x1 + x2) / 2, G + 5, x2 - x1, 10, 'tile_ice').setTileScale(1 / SCENERY_RES).setDepth(6.1);
     }
     for (const p of L.platforms) {
       const [key, th] = PLATFORM_TEX[p.kind];
@@ -441,10 +443,12 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** True if the body stands on a stretch of ground covered in ice. */
+  /** True if the body stands on rink ice or on an ice platform. */
   onIce(body: Phaser.Physics.Arcade.Body): boolean {
-    if (body.bottom < this.level.groundY - 2) return false;
-    return this.level.ice.some(([a, b]) => body.center.x >= a && body.center.x <= b);
+    const L = this.level;
+    const cx = body.center.x;
+    if (Math.abs(body.bottom - L.groundY) <= 2) return L.ice.some(([a, b]) => cx >= a && cx <= b);
+    return L.platforms.some((p) => p.kind === 'ice' && Math.abs(body.bottom - p.y) <= 2 && cx >= p.x1 && cx <= p.x2);
   }
 
   /** Maria's backup-dancer elves cartwheel in from the arena edges. */

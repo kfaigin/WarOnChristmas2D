@@ -203,6 +203,213 @@ function playground(ctx: Ctx, b: BuildingDef): void {
   ctx.stroke();
 }
 
+const LIGHT_COLS = ['#ff6b6b', '#ffd43b', '#69db7c', '#4dabf7', '#f783ac'];
+
+/** Skating rink seen side-on: receding ice with light reflections, red-and-white boards, a sign on posts. */
+function rink(ctx: Ctx, b: BuildingDef, rnd: () => number): void {
+  const { w, h } = b;
+  const iceTop = h - 20;
+  const boardTop = iceTop - 11;
+  // receding ice surface
+  const g = ctx.createLinearGradient(0, iceTop, 0, h);
+  g.addColorStop(0, '#0b3d6e');
+  g.addColorStop(0.45, '#1971c2');
+  g.addColorStop(1, '#74c0fc');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, iceTop, w, h - iceTop);
+  // back boards: white panels, red rail and kick plate
+  ctx.fillStyle = '#f1f3f5';
+  ctx.fillRect(0, boardTop, w, iceTop - boardTop);
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  for (let x = 24; x < w; x += 24) ctx.fillRect(x, boardTop + 1.6, 0.5, iceTop - boardTop - 3.2);
+  ctx.fillStyle = '#c92a2a';
+  ctx.fillRect(0, boardTop, w, 1.8);
+  ctx.fillRect(0, iceTop - 2.2, w, 2.2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, boardTop - 0.6, w, 0.6);
+  // reflections of the board-top string lights in the ice
+  const lights: [number, string][] = [];
+  for (let x = 6; x < w - 4; x += 7) lights.push([x, LIGHT_COLS[Math.floor(rnd() * LIGHT_COLS.length)]]);
+  for (const [x, c] of lights) {
+    const r = ctx.createLinearGradient(0, iceTop, 0, iceTop + 11);
+    r.addColorStop(0, c + '66');
+    r.addColorStop(1, c + '00');
+    ctx.fillStyle = r;
+    ctx.beginPath();
+    ctx.ellipse(x, iceTop + 4, 1.4, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // reflection of the boards and gloss streaks
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(0, iceTop, w, 2.5);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  for (let i = 0; i < 18; i++) {
+    const y = iceTop + 4 + rnd() * (h - iceTop - 6);
+    ctx.fillRect(rnd() * w, y, 8 + rnd() * 26, 0.35);
+  }
+  // string lights along the board rail
+  ctx.strokeStyle = '#212529';
+  ctx.lineWidth = 0.3;
+  ctx.beginPath();
+  ctx.moveTo(0, boardTop - 0.4);
+  ctx.lineTo(w, boardTop - 0.4);
+  ctx.stroke();
+  for (const [x, c] of lights) {
+    ctx.fillStyle = c + '55';
+    ctx.beginPath();
+    ctx.arc(x, boardTop, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.arc(x, boardTop, 0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // end boards
+  for (const x of [0, w - 5]) {
+    ctx.fillStyle = '#f1f3f5';
+    ctx.fillRect(x, boardTop, 5, h - boardTop);
+    ctx.fillStyle = '#c92a2a';
+    ctx.fillRect(x, boardTop, 5, 1.8);
+    ctx.fillRect(x, h - 3, 5, 3);
+    ctx.fillRect(x + 2.2, boardTop + 2, 0.6, h - boardTop - 5);
+  }
+  // sign on two posts
+  const sw = 120;
+  const sx = (w - sw) / 2;
+  ctx.fillStyle = '#343a40';
+  ctx.fillRect(sx + 14, 18, 2.4, boardTop - 18);
+  ctx.fillRect(sx + sw - 16.4, 18, 2.4, boardTop - 18);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(sx - 1.4, 2.6, sw + 2.8, 18.8);
+  ctx.fillStyle = '#c92a2a';
+  ctx.fillRect(sx, 4, sw, 16);
+  ctx.fillStyle = '#ffffff';
+  for (let x = sx; x < sx + sw; x += 6) ctx.fillRect(x, 4, 3, 1.4);
+  for (let x = sx + 3; x < sx + sw; x += 6) ctx.fillRect(x, 18.6, 3, 1.4);
+  ctx.font = 'bold 10px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillText(b.sign ?? 'SKATING RINK', w / 2 + 0.5, 15.5);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(b.sign ?? 'SKATING RINK', w / 2, 15);
+  // snow on the sign
+  ctx.fillStyle = '#f8f9fa';
+  ctx.beginPath();
+  ctx.ellipse(w / 2, 2.6, sw / 2 + 1.4, 1.4, 0, Math.PI, 0);
+  ctx.fill();
+}
+
+const SKATERS: [string, string, string][] = [
+  ['#e03131', '#ffd43b', '#f1f3f5'],
+  ['#1971c2', '#f783ac', '#fff3bf'],
+  ['#2f9e44', '#ffffff', '#e64980'],
+  ['#7048e8', '#ff922b', '#ffffff'],
+];
+
+/** One skater mid-glide, facing right, blades at the bottom of the texture. */
+function drawSkater(ctx: Ctx, coat: string, scarf: string, hat: string, frame: number): void {
+  ctx.lineCap = 'round';
+  const back = frame === 0 ? [13, 17.5] : [11, 20.5];
+  // blades and boots
+  ctx.strokeStyle = '#ced4da';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(5, 23.6);
+  ctx.lineTo(10, 23.6);
+  ctx.moveTo(back[0] - 0.5, back[1] + 2.4);
+  ctx.lineTo(back[0] + 4, back[1] + 1.4);
+  ctx.stroke();
+  // legs
+  ctx.strokeStyle = '#343a40';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(8, 14);
+  ctx.lineTo(7.5, 22.4);
+  ctx.moveTo(8.6, 14);
+  ctx.lineTo(back[0] + 1, back[1] + 1);
+  ctx.stroke();
+  ctx.strokeStyle = '#f8f9fa';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(6.6, 22.6);
+  ctx.lineTo(8.8, 22.6);
+  ctx.moveTo(back[0] + 0.4, back[1] + 1.4);
+  ctx.lineTo(back[0] + 2.6, back[1] + 0.8);
+  ctx.stroke();
+  // arms
+  ctx.strokeStyle = coat;
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(8, 9);
+  ctx.lineTo(frame === 0 ? 2.5 : 3.5, frame === 0 ? 11.5 : 12.5);
+  ctx.moveTo(9, 9);
+  ctx.lineTo(frame === 0 ? 14 : 13.5, frame === 0 ? 10 : 11.5);
+  ctx.stroke();
+  // coat
+  ctx.fillStyle = coat;
+  ctx.beginPath();
+  ctx.ellipse(8.6, 11.2, 2.6, 4, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  // scarf
+  ctx.strokeStyle = scarf;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(7.6, 7.8);
+  ctx.lineTo(10.4, 7.6);
+  ctx.moveTo(8, 8);
+  ctx.lineTo(frame === 0 ? 4.6 : 5.2, frame === 0 ? 8.6 : 9.6);
+  ctx.stroke();
+  // head and hat
+  ctx.fillStyle = '#f1c27d';
+  ctx.beginPath();
+  ctx.arc(9.6, 5.6, 1.9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = hat;
+  ctx.beginPath();
+  ctx.arc(9.6, 4.9, 2, Math.PI, 0);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(9.4, 2.6, 0.9, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** A few townsfolk gliding back and forth across the back of the rink. */
+export function addSkaters(scene: Phaser.Scene, b: BuildingDef, groundY: number): void {
+  SKATERS.forEach(([coat, scarf, hat], i) => {
+    for (let f = 0; f < 2; f++) {
+      const key = `skater${i}_${f}`;
+      if (!scene.textures.exists(key)) makeTex(scene, key, 18, 25, ({ ctx }) => drawSkater(ctx, coat, scarf, hat, f), SCENERY_RES);
+    }
+  });
+  const rnd = seeded(b.seed + 7);
+  const lanes = [groundY - 11, groundY - 7, groundY - 3, groundY - 9];
+  const x1 = b.x + 16;
+  const x2 = b.x + b.w - 16;
+  lanes.forEach((y, i) => {
+    const s = scene.add.image(x1 + rnd() * (x2 - x1), y, `skater${i}_0`).setOrigin(0.5, 1).setScale(0.8 / SCENERY_RES).setDepth(2.2 + i * 0.01);
+    s.setTint(0xd0d8ff);
+    let dir = rnd() < 0.5 ? 1 : -1;
+    const speed = 22 + rnd() * 16;
+    const glide = () => {
+      const to = dir > 0 ? x2 : x1;
+      s.setFlipX(dir < 0);
+      scene.tweens.add({
+        targets: s,
+        x: to,
+        duration: (Math.abs(to - s.x) / speed) * 1000,
+        ease: 'Sine.easeInOut',
+        onComplete: () => {
+          dir = -dir;
+          glide();
+        },
+      });
+    };
+    glide();
+    scene.time.addEvent({ delay: 520 + i * 60, loop: true, callback: () => s.setTexture(`skater${i}_${s.texture.key.endsWith('0') ? 1 : 0}`) });
+    scene.tweens.add({ targets: s, angle: { from: -4, to: 4 }, duration: 520 + i * 60, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  });
+}
+
 /** Bakes a Town Square building facade texture into `b.key`. */
 export function generateBuilding(scene: Phaser.Scene, b: BuildingDef): void {
   const rnd = seeded(b.seed);
@@ -210,6 +417,7 @@ export function generateBuilding(scene: Phaser.Scene, b: BuildingDef): void {
     if (b.kind === 'bandstand') bandstand(ctx, b, rnd);
     else if (b.kind === 'playground') playground(ctx, b);
     else if (b.kind === 'hall') hall(ctx, b, rnd);
+    else if (b.kind === 'rink') rink(ctx, b, rnd);
     else facade(ctx, b, rnd);
   }, SCENERY_RES);
 }
