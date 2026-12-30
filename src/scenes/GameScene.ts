@@ -18,7 +18,7 @@ import { IS_TOUCH, showTouchControls } from '../systems/touch';
 import { GameState } from '../systems/GameState';
 import { burst, chips, floatText } from '../systems/effects';
 import { sfx } from '../systems/sfx';
-import { Announcement, MENORAH_INTRO } from './AnnounceScene';
+import { Announcement, MENORAH_INTRO, MUHINDI_INTRO } from './AnnounceScene';
 
 interface PickupObj {
   def: PickupDef;
@@ -652,7 +652,7 @@ export class GameScene extends Phaser.Scene {
         GameState.grantPower('grenade');
         this.player.activePower = GameState.save.powers.indexOf('grenade');
         sfx.power();
-        this.events.emit('toast', 'KWANZAA MUHINDI! CORN GRENADES. SWITCH POWERS: Q / Y', '#ffd43b', 4000);
+        this.announce(MUHINDI_INTRO);
       } else if (def.type === 'health') {
         const fresh = !GameState.save.minorsCollected.includes(def.id);
         GameState.collectMinor(def.id, 'health', TUNING.minor.health, 0);

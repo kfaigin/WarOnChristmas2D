@@ -23,6 +23,12 @@ export const MENORAH_INTRO: Announcement = {
   hint: IS_TOUCH ? 'Fire: the FIRE button' : 'Fire: K / Right-click / RT',
 };
 
+export const MUHINDI_INTRO: Announcement = {
+  title: 'Kwanzaa Muhindi!',
+  body: 'You now have Kwanzaa Muhindi powers.\nFeel free to pause the game and Google this.',
+  hint: IS_TOUCH ? 'Throw corn grenades: FIRE   Switch powers: SWITCH' : 'Throw corn grenades: K / Right-click / RT   Switch powers: Q / Y',
+};
+
 /** Freezes the paused Game scene behind a big message until any key, click, tap or gamepad button. */
 export class AnnounceScene extends Phaser.Scene {
   constructor() {
