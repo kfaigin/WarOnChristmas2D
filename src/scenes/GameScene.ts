@@ -640,33 +640,58 @@ export class GameScene extends Phaser.Scene {
     for (const pk of this.pickups) {
       if (!pk.revealed || !pk.sprite.active) continue;
       if (!Phaser.Geom.Intersects.RectangleToRectangle(pr, pk.sprite.getBounds())) continue;
-      const { def } = pk;
-      pk.sprite.destroy();
-      this.collected.add(def.id);
-      burst(this, def.x, def.y, 0.6);
-      if (def.type === 'menorah') {
-        GameState.grantPower('menorah');
-        sfx.power();
-        this.announce(MENORAH_INTRO);
-      } else if (def.type === 'muhindi') {
-        GameState.grantPower('grenade');
-        this.player.activePower = GameState.save.powers.indexOf('grenade');
-        sfx.power();
-        this.announce(MUHINDI_INTRO);
-      } else if (def.type === 'health') {
-        const fresh = !GameState.save.minorsCollected.includes(def.id);
-        GameState.collectMinor(def.id, 'health', TUNING.minor.health, 0);
-        this.player.health = Math.min(this.player.maxHealth, this.player.health + TUNING.minor.health);
-        sfx.pickup();
-        this.events.emit('toast', fresh ? `+${TUNING.minor.health} MAX HEALTH` : 'HEALTH UP', '#ff8787');
-      } else {
-        const fresh = !GameState.save.minorsCollected.includes(def.id);
-        GameState.collectMinor(def.id, 'meter', 0, TUNING.minor.meterFill);
-        sfx.pickup();
-        this.events.emit('toast', fresh ? `+${Math.round(TUNING.minor.meterFill * 100)}% METER FILL` : 'COLLECTED', '#66d9e8');
-      }
-      this.checkClear();
+      this.collectPickup(pk, true);
     }
+  }
+
+  private collectPickup(pk: PickupObj, announce: boolean): void {
+    const { def } = pk;
+    pk.sprite.destroy();
+    this.collected.add(def.id);
+    burst(this, def.x, def.y, 0.6);
+    if (def.type === 'menorah') {
+      GameState.grantPower('menorah');
+      sfx.power();
+      if (announce) this.announce(MENORAH_INTRO);
+    } else if (def.type === 'muhindi') {
+      GameState.grantPower('grenade');
+      this.player.activePower = GameState.save.powers.indexOf('grenade');
+      sfx.power();
+      if (announce) this.announce(MUHINDI_INTRO);
+    } else if (def.type === 'health') {
+      const fresh = !GameState.save.minorsCollected.includes(def.id);
+      GameState.collectMinor(def.id, 'health', TUNING.minor.health, 0);
+      this.player.health = Math.min(this.player.maxHealth, this.player.health + TUNING.minor.health);
+      sfx.pickup();
+      this.events.emit('toast', fresh ? `+${TUNING.minor.health} MAX HEALTH` : 'HEALTH UP', '#ff8787');
+    } else {
+      const fresh = !GameState.save.minorsCollected.includes(def.id);
+      GameState.collectMinor(def.id, 'meter', 0, TUNING.minor.meterFill);
+      sfx.pickup();
+      this.events.emit('toast', fresh ? `+${Math.round(TUNING.minor.meterFill * 100)}% METER FILL` : 'COLLECTED', '#66d9e8');
+    }
+    this.checkClear();
+  }
+
+  /** Debug shortcut (B O S S): break decorations up to the quota, collect everything, and drop the player at the arena gate. */
+  debugReadyBoss(): void {
+    if (this.bossActive || this.bossDefeated || this.player.dead) return;
+    const need = this.totalValue * TUNING.quota;
+    for (const d of this.decorations) {
+      if (this.destroyedValue >= need) break;
+      if (d.broken) continue;
+      d.broken = true;
+      d.setTexture(`prop_${d.kind}_broken`);
+      this.destroyedValue += d.value;
+      if (d.reveals) {
+        const pk = this.pickups.find((p) => p.def.id === d.reveals);
+        if (pk) pk.revealed = true;
+      }
+    }
+    this.quotaAnnounced = true;
+    for (const pk of this.pickups) if (pk.sprite.active) this.collectPickup(pk, false);
+    this.player.body.reset(this.level.arena.x1 - 30, this.level.groundY - 20);
+    this.events.emit('toast', 'DEBUG: ARENA UNLOCKED', '#74c0fc', 1500);
   }
 
   private warpToLastCheckpoint(): void {
