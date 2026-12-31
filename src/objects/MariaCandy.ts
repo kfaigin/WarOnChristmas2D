@@ -9,7 +9,7 @@ const DIE_MS = 1600;
 
 type MariaState =
   | 'dormant' | 'idle' | 'windupSerenade' | 'serenade' | 'throw' | 'windupHigh' | 'high' | 'call'
-  | 'crouch' | 'dive' | 'slam' | 'dizzy' | 'dead';
+  | 'crouch' | 'dive' | 'slam' | 'dizzy' | 'hopCrouch' | 'hop' | 'dead';
 type Attack = 'serenade' | 'mic' | 'dive' | 'high' | 'call';
 
 /** Maria Candy: a pop-star monster in a Mrs. Claus mini-dress who headlines the Town Square stage. */
@@ -26,6 +26,11 @@ export class MariaCandy extends Enemy {
   private micFrom = new Phaser.Math.Vector2();
   private micDir = 1;
   private micHit = false;
+  /** During a downward hop, one-way platforms at or above this line are passed through. */
+  private dropLine = -Infinity;
+  private hopTo = new Phaser.Math.Vector2();
+  /** She alternates: after a hop she always attacks before hopping again. */
+  private hopped = false;
   private readonly homeX: number;
   private readonly homeY: number;
   private readonly pattern: Attack[] = ['serenade', 'mic', 'dive', 'high', 'serenade', 'call', 'dive', 'mic'];
@@ -65,6 +70,8 @@ export class MariaCandy extends Enemy {
     this.health = this.maxHealth;
     this.state = 'dormant';
     this.step = 0;
+    this.dropLine = -Infinity;
+    this.hopped = false;
     this.clearTint();
     this.setAngle(0);
     this.setTexture('maria_idle');
@@ -88,9 +95,50 @@ export class MariaCandy extends Enemy {
     sfx.mariaSing(0.25);
   }
 
+  /** One-way platforms hold her up, except those she is hopping down from. */
   canLandOn(plat: Phaser.Physics.Arcade.StaticBody): boolean {
     const b = this.body;
-    return this.state === 'dive' && b.velocity.y >= 0 && b.prev.y + b.height <= plat.top + 2;
+    if (this.state === 'hop' && plat.top <= this.dropLine) return false;
+    return b.velocity.y >= 0 && b.prev.y + b.height <= plat.top + 2;
+  }
+
+  /** Where Maria would land to reach the player's level: a stage surface at the player's height, nearest the player. */
+  private hopTarget(): Phaser.Math.Vector2 | null {
+    const p = this.scene.player;
+    if (p.dead || !p.onGround || !this.onGround()) return null;
+    const feet = p.body.bottom;
+    if (Math.abs(feet - this.body.bottom) < 16) return null;
+    const L = this.scene.level;
+    const a = L.arena;
+    const surfaces = [
+      { x1: a.x1 + 20, x2: a.x2 - 20, y: L.groundY },
+      ...L.platforms.filter((pl) => pl.x2 > a.x1 && pl.x1 < a.x2),
+    ];
+    const s = surfaces.find((pl) => Math.abs(pl.y - feet) <= 3 && p.x >= pl.x1 - 4 && p.x <= pl.x2 + 4);
+    if (!s) return null;
+    const half = this.body.width / 2 + 2;
+    const tx = Phaser.Math.Clamp(p.x - Math.sign(p.x - this.x || 1) * 18, s.x1 + half, s.x2 - half);
+    return new Phaser.Math.Vector2(tx, s.y);
+  }
+
+  private onGround(): boolean {
+    return this.body.blocked.down || this.body.touching.down;
+  }
+
+  /** A ballistic leap whose arc peaks just above the higher of the two surfaces and lands on the target. */
+  private launchHop(): void {
+    const gy = this.scene.physics.world.gravity.y;
+    const b = this.body;
+    const y0 = b.bottom;
+    const y1 = this.hopTo.y;
+    const apex = Math.min(y0, y1) - 34;
+    const vy = -Math.sqrt(2 * gy * (y0 - apex));
+    const t = -vy / gy + Math.sqrt((2 * (y1 - apex)) / gy);
+    this.dropLine = y1 > y0 + 4 ? y0 + 2 : -Infinity;
+    this.face(Math.sign(this.hopTo.x - this.x) || this.facing);
+    this.setVelocity((this.hopTo.x - b.center.x) / t, vy);
+    this.setTexture('maria_dive');
+    sfx.jump();
   }
 
   private face(dir: number): void {
@@ -139,7 +187,7 @@ export class MariaCandy extends Enemy {
       this.state = 'windupHigh';
       this.until = time + 600 * fast;
       this.setTexture('maria_high');
-      sfx.mariaHigh();
+      sfx.mariaVoice();
     } else if (atk === 'call') {
       this.state = 'call';
       this.until = time + 900;
@@ -161,7 +209,36 @@ export class MariaCandy extends Enemy {
     switch (this.state) {
       case 'idle':
         this.setVelocityX(0);
-        if (time >= this.until) this.next(time);
+        if (time >= this.until) {
+          const to = this.hopped ? null : this.hopTarget();
+          this.hopped = !!to;
+          if (to) {
+            this.hopTo.copy(to);
+            this.state = 'hopCrouch';
+            this.until = time + (this.enraged ? 160 : 260);
+            this.face(Math.sign(to.x - this.x) || this.facing);
+            this.setTexture('maria_crouch');
+          } else this.next(time);
+        }
+        break;
+      case 'hopCrouch':
+        this.setVelocityX(0);
+        if (time >= this.until) {
+          this.state = 'hop';
+          this.until = time + 2500;
+          this.launchHop();
+        }
+        break;
+      case 'hop':
+        if (this.body.velocity.y >= 0 && this.onGround() && time > this.until - 2350) {
+          this.setVelocityX(0);
+          this.dropLine = -Infinity;
+          this.rest(time);
+          this.until = time + 250;
+        } else if (time >= this.until) {
+          this.dropLine = -Infinity;
+          this.rest(time);
+        }
         break;
       case 'windupSerenade': {
         if (Math.floor(time / 90) % 2) g.lineStyle(1, 0xffc9e3, 0.8).strokePoints(this.cone(170, 34).points, true);
@@ -169,7 +246,7 @@ export class MariaCandy extends Enemy {
           this.state = 'serenade';
           this.until = time + 1100;
           this.setTexture('maria_sing');
-          sfx.mariaSing(1.1);
+          sfx.mariaVoice();
         }
         break;
       }
@@ -249,7 +326,7 @@ export class MariaCandy extends Enemy {
         }
         break;
       case 'dive':
-        if ((this.body.blocked.down || this.body.touching.down) && this.body.velocity.y >= 0 && time > this.until - 2300) {
+        if (this.onGround() && this.body.velocity.y >= 0 && time > this.until - 2300) {
           this.state = 'slam';
           this.until = time + 350;
           this.setVelocityX(0);
