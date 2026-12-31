@@ -295,15 +295,13 @@ export class MariaCandy extends Enemy {
           this.state = 'high';
           this.until = time + 900;
           this.scene.cameras.main.shake(300, 0.004);
-          // a note shatters overhead and rains icicles across the stage
+          // a note shatters overhead and rains a cluster of icicles around the player, nearest first
           const a = this.scene.level.arena;
-          const n = this.enraged ? 9 : 6;
-          const gap = Phaser.Math.Between(0, n - 1);
-          for (let i = 0; i < n; i++) {
-            if (i === gap) continue;
-            const x = Phaser.Math.Linear(a.x1 + 30, a.x2 - 20, (i + Math.random() * 0.6) / n);
-            this.scene.time.delayedCall(i * 90, () => this.alive && this.scene.dropIcicle(x, 40));
-          }
+          const n = this.enraged ? 7 : 5;
+          const cx = Phaser.Math.Clamp(this.scene.player.x, a.x1 + 30 + (n - 1) * 7, a.x2 - 20 - (n - 1) * 7);
+          const xs = Array.from({ length: n }, (_, i) => cx + (i - (n - 1) / 2) * 14 + Phaser.Math.FloatBetween(-3, 3));
+          xs.sort((p, q) => Math.abs(p - cx) - Math.abs(q - cx));
+          xs.forEach((x, i) => this.scene.time.delayedCall(i * 60, () => this.alive && this.scene.dropIcicle(x, 40)));
           chips(this.scene, this.x, this.y - 30, [0xd0ebff, 0xffffff, 0x74c0fc]);
         }
         break;
