@@ -6,6 +6,8 @@ import { burst, chips } from '../systems/effects';
 import { sfx } from '../systems/sfx';
 
 const DIE_MS = 1600;
+/** How far the Spotlight Serenade cone reaches. */
+const REACH = 221;
 
 type MariaState =
   | 'dormant' | 'idle' | 'windupSerenade' | 'serenade' | 'throw' | 'windupHigh' | 'high' | 'call'
@@ -187,7 +189,7 @@ export class MariaCandy extends Enemy {
       this.state = 'windupHigh';
       this.until = time + 600 * fast;
       this.setTexture('maria_high');
-      sfx.mariaVoice();
+      sfx.mariaHighNote();
     } else if (atk === 'call') {
       this.state = 'call';
       this.until = time + 900;
@@ -241,24 +243,23 @@ export class MariaCandy extends Enemy {
         }
         break;
       case 'windupSerenade': {
-        if (Math.floor(time / 90) % 2) g.lineStyle(1, 0xffc9e3, 0.8).strokePoints(this.cone(170, 34).points, true);
+        if (Math.floor(time / 90) % 2) g.lineStyle(1, 0xffc9e3, 0.8).strokePoints(this.cone(REACH, 34).points, true);
         if (time >= this.until) {
           this.state = 'serenade';
-          this.until = time + 1100;
           this.setTexture('maria_sing');
-          sfx.mariaVoice();
+          this.until = time + sfx.mariaVoice() * 1000;
         }
         break;
       }
       case 'serenade': {
-        const outer = this.cone(170, 34);
+        const outer = this.cone(REACH, 34);
         g.fillStyle(0xf783ac, 0.28 + 0.1 * Math.sin(time / 35)).fillPoints(outer.points, true);
-        g.fillStyle(0xffffff, 0.35).fillPoints(this.cone(170, 12).points, true);
+        g.fillStyle(0xffffff, 0.35).fillPoints(this.cone(REACH, 12).points, true);
         // sound rings travelling outward
         const m = this.mouth();
         for (let i = 0; i < 4; i++) {
-          const r = ((time / 4 + i * 42) % 170);
-          g.lineStyle(1.5, 0xffffff, 0.6 * (1 - r / 170)).beginPath();
+          const r = ((time / 4 + i * (REACH / 4)) % REACH);
+          g.lineStyle(1.5, 0xffffff, 0.6 * (1 - r / REACH)).beginPath();
           g.arc(m.x, m.y, r, this.facing > 0 ? this.coneAngle - 0.3 : Math.PI - this.coneAngle - 0.3, this.facing > 0 ? this.coneAngle + 0.3 : Math.PI - this.coneAngle + 0.3);
           g.strokePath();
         }
