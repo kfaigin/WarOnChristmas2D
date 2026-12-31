@@ -100,7 +100,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   hurt(dmg: number, fromX: number, knockback = true): void {
     const now = this.scene.time.now;
-    if (this.dead || now < this.invulnUntil) return;
+    if (this.dead || this.isMonkey || now < this.invulnUntil) return;
     this.health -= dmg;
     this.invulnUntil = now + TUNING.player.iframes;
     if (knockback) {

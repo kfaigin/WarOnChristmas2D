@@ -56,7 +56,7 @@ export const TUNING = {
     coyoteMs: 90,
     jumpBufferMs: 120,
   },
-  monkey: { duration: 8000, scale: 2, speedMult: 1.2, damageMult: 3, ramMinSpeed: 60, ramCooldown: 400, ramHurtMult: 0.25 },
+  monkey: { duration: 8000, scale: 2, speedMult: 1.2, damageMult: 3, ramMinSpeed: 60, ramCooldown: 400 },
   meter: { max: 100, perValue: 4 },
   fairy: { health: 20, contact: 6, speed: 40, dive: 210 },
   wtree: { health: 60, contact: 10, speed: 22, swipe: 14 },
