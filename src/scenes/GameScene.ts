@@ -318,7 +318,6 @@ export class GameScene extends Phaser.Scene {
       if (Phaser.Geom.Intersects.RectangleToRectangle(rect, bodyRect(e.body))) {
         already?.add(e);
         e.takeHit(dmg, this.player.x);
-        floatText(this, e.x, e.body.top, `${dmg}`, '#ffffff');
       }
     }
     for (const d of this.decorations) {
@@ -341,7 +340,6 @@ export class GameScene extends Phaser.Scene {
       if (!e.alive || !ready(e) || !Phaser.Geom.Intersects.RectangleToRectangle(pr, bodyRect(e.body))) continue;
       this.ramReadyAt.set(e, time + M.ramCooldown);
       e.takeHit(dmg, p.x);
-      floatText(this, e.x, e.body.top, `${dmg}`, '#ffffff');
     }
     for (const d of this.decorations) {
       if (d.broken || !ready(d) || !Phaser.Geom.Intersects.RectangleToRectangle(pr, d.getBounds())) continue;
@@ -367,7 +365,6 @@ export class GameScene extends Phaser.Scene {
           continue;
         }
         e.takeHit(dmg, this.player.x);
-        floatText(this, e.x, e.body.top, `${dmg}`, '#ffd43b');
         sfx.stomp();
         if (e === this.boss) this.boss.afterStomp();
       }
@@ -454,7 +451,6 @@ export class GameScene extends Phaser.Scene {
       if (e.alive && Phaser.Geom.Intersects.CircleToRectangle(circle, bodyRect(e.body))) {
         const dmg = TUNING.grenade.damage * (e.isBoss ? TUNING.rangedBossMult : 1);
         e.takeHit(dmg, x);
-        floatText(this, e.x, e.body.top, `${dmg}`, '#ffa94d');
       }
     }
     for (const d of this.decorations) {
@@ -573,7 +569,6 @@ export class GameScene extends Phaser.Scene {
         if (e.alive && Phaser.Geom.Intersects.RectangleToRectangle(r, bodyRect(e.body))) {
           const dmg = TUNING.candle.damage * (e.isBoss ? TUNING.rangedBossMult : 1);
           e.takeHit(dmg, s.x);
-          floatText(this, e.x, e.body.top, `${dmg}`, '#ffa94d');
           used = true;
           break;
         }

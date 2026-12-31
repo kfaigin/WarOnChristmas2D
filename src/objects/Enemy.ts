@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ART } from '../config';
-import { burst } from '../systems/effects';
+import { burst, HealthPop } from '../systems/effects';
 import { sfx } from '../systems/sfx';
 import type { GameScene } from '../scenes/GameScene';
 
@@ -15,6 +15,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   isBoss = false;
   /** Spawned by a boss; removed when the fight ends. */
   summoned = false;
+  private healthPop?: HealthPop;
 
   constructor(scene: GameScene, x: number, y: number, texture: string, health: number) {
     super(scene, x, y, texture);
@@ -33,7 +34,9 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Returns true if this hit defeated the enemy. */
   takeHit(dmg: number, fromX: number, knockback = true): boolean {
     if (!this.alive) return false;
+    const before = this.health;
     this.health -= dmg;
+    if (!this.isBoss) (this.healthPop ??= new HealthPop(this.scene, this)).show(before, this.health, this.maxHealth);
     sfx.hit();
     this.setTintFill(0xffffff);
     this.scene.time.delayedCall(80, () => this.alive && this.clearTint());
