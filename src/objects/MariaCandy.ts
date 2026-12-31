@@ -20,6 +20,8 @@ export class MariaCandy extends Enemy {
   private until = 0;
   private facing = -1;
   private step = 0;
+  /** No singing attacks this soon after she appears. */
+  private quietUntil = 0;
   private coneAngle = 0;
   private stompImmuneUntil = 0;
   private gfx: Phaser.GameObjects.Graphics;
@@ -61,6 +63,7 @@ export class MariaCandy extends Enemy {
   activate(): void {
     this.state = 'idle';
     this.until = this.scene.time.now + 1200;
+    this.quietUntil = this.scene.time.now + 5000;
     this.setTexture('maria_high');
     sfx.mariaIntro(true);
     this.scene.cameras.main.shake(400, 0.006);
@@ -165,8 +168,9 @@ export class MariaCandy extends Enemy {
   }
 
   private next(time: number): void {
-    const atk = this.pattern[this.step % this.pattern.length];
+    let atk = this.pattern[this.step % this.pattern.length];
     this.step++;
+    while (time < this.quietUntil && (atk === 'serenade' || atk === 'high')) atk = this.pattern[this.step++ % this.pattern.length];
     const p = this.scene.player;
     this.face(Math.sign(p.x - this.x) || -1);
     this.anims.stop();
