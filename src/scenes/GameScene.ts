@@ -342,7 +342,6 @@ export class GameScene extends Phaser.Scene {
       this.ramReadyAt.set(e, time + M.ramCooldown);
       e.takeHit(dmg, p.x);
       floatText(this, e.x, e.body.top, `${dmg}`, '#ffffff');
-      p.hurt(Math.ceil(e.contactDamage * M.ramHurtMult), e.x, false);
     }
     for (const d of this.decorations) {
       if (d.broken || !ready(d) || !Phaser.Geom.Intersects.RectangleToRectangle(pr, d.getBounds())) continue;
