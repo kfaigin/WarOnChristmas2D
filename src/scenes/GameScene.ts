@@ -737,8 +737,7 @@ export class GameScene extends Phaser.Scene {
     const left = (this.gate.body as Phaser.Physics.Arcade.StaticBody).right;
     this.physics.world.setBounds(left, -200, a.x2 - left, this.level.height + 400);
     this.cameras.main.setBounds(a.x1, 0, a.x2 - a.x1, this.level.height);
-    this.events.emit('toast', this.level.bossName, '#ffd43b', 2000);
-    this.boss.activate();
+    this.announce({ title: this.level.bossName, body: this.level.bossIntro, onClose: () => this.boss.activate() });
   }
 
   private endBossFight(won: boolean): void {
