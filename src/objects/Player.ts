@@ -27,6 +27,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpBufferUntil = 0;
   private jumpCut = false;
   private stompHits = new Set<object>();
+  /** Boss-kill cutscene: no control while heading down to the ground, then a raised fist. */
+  victory: '' | 'down' | 'cheer' = '';
 
   constructor(scene: GameScene, x: number, y: number) {
     super(scene, x, y, 'p_idle0');
@@ -100,7 +102,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   hurt(dmg: number, fromX: number, knockback = true): void {
     const now = this.scene.time.now;
-    if (this.dead || this.isMonkey || now < this.invulnUntil) return;
+    if (this.dead || this.victory || this.isMonkey || now < this.invulnUntil) return;
     this.health -= dmg;
     this.invulnUntil = now + TUNING.player.iframes;
     if (knockback) {
@@ -145,8 +147,49 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.scene.tweens.add({ targets: this, alpha: 0, delay: fadeAfter, duration: 300 });
   }
 
+  startVictory(): void {
+    if (this.dead) return;
+    if (this.monkeyUntil) this.endMonkey();
+    this.victory = 'down';
+    this.stomping = false;
+    this.hurtUntil = 0;
+    this.punchUntil = 0;
+    this.invulnUntil = 0;
+    this.setAlpha(1);
+  }
+
+  cheer(): void {
+    this.victory = 'cheer';
+    this.setVelocityX(0);
+    this.setFrameKey('p_cheer');
+  }
+
+  endVictory(): void {
+    this.victory = '';
+  }
+
+  /** Drop through platforms to the ground, then stand still; tells the scene once on the ground. */
+  private updateVictory(time: number): void {
+    const ground = this.onGround;
+    const onFloor = ground && this.body.bottom >= this.scene.level.groundY - 2;
+    this.setVelocityX(ground ? 0 : this.body.velocity.x * 0.9);
+    if (this.victory === 'cheer') return;
+    if (ground && !onFloor && time >= this.dropUntil) {
+      this.dropUntil = time + 260;
+      this.setVelocityY(60);
+    }
+    if (onFloor) {
+      this.play('p_idle', true);
+      this.scene.playerReadyToCheer();
+    } else this.setFrameKey(this.body.velocity.y < 0 ? 'p_jump' : 'p_fall');
+  }
+
   update(c: Controls, time: number, delta: number): void {
     if (this.dead) return;
+    if (this.victory) {
+      this.updateVictory(time);
+      return;
+    }
     if (this.monkeyUntil && time >= this.monkeyUntil) this.endMonkey();
     const T = TUNING.player;
     const monkey = this.isMonkey;

@@ -63,6 +63,9 @@ export class GameScene extends Phaser.Scene {
   bossActive = false;
   bossDefeated = false;
   cleared = false;
+  /** Boss-kill cutscene: things still to happen (boss explodes, player reaches the ground) before the fist goes up. */
+  private cheerWaits = 0;
+  private playerDown = false;
   quotaAnnounced = false;
   startTime = 0;
 
@@ -97,6 +100,8 @@ export class GameScene extends Phaser.Scene {
     this.bossActive = false;
     this.bossDefeated = false;
     this.cleared = false;
+    this.cheerWaits = 0;
+    this.playerDown = false;
     this.quotaAnnounced = false;
     this.ramReadyAt = new Map();
     this.startTime = this.time.now;
@@ -237,6 +242,7 @@ export class GameScene extends Phaser.Scene {
     this.events.on('resume', onResume);
     this.events.once('shutdown', () => {
       hideTouch();
+      this.boss.intro(false);
       this.events.off('pause', onPause).off('resume', onResume);
     });
   }
@@ -737,6 +743,7 @@ export class GameScene extends Phaser.Scene {
 
   private endBossFight(won: boolean): void {
     this.bossActive = false;
+    this.boss.intro(false);
     this.gate.disableBody(false, true);
     this.physics.world.setBounds(0, -200, this.level.width, this.level.height + 400);
     this.cameras.main.setBounds(0, 0, this.level.width, this.level.height);
@@ -821,29 +828,47 @@ export class GameScene extends Phaser.Scene {
   onBossDying(): void {
     this.bossDefeated = true;
     this.endBossFight(true);
+    this.cheerWaits = 2;
+    this.player.startVictory();
   }
 
   onBossDefeated(): void {
     this.events.emit('toast', `${this.level.bossName} DEFEATED!`, '#ffd43b', 2500);
-    this.checkClear();
-    if (!this.cleared) {
-      this.time.delayedCall(2600, () => {
-        const missing = this.missingGoals();
-        if (missing.length && !this.cleared) this.events.emit('toast', `STILL NEEDED: ${missing.join(' + ')}`, '#ff8787', 3000);
-      });
-    }
+    this.stepToCheer();
+    // Don't wait forever if the player somehow can't reach the ground.
+    this.time.delayedCall(3000, () => this.playerReadyToCheer());
+  }
+
+  /** Called each frame the post-boss player stands on the ground. */
+  playerReadyToCheer(): void {
+    if (this.playerDown || this.cheerWaits <= 0) return;
+    this.playerDown = true;
+    this.stepToCheer();
+  }
+
+  /** Fist up and the level's victory clip once the boss has exploded and the player is on the ground. */
+  private stepToCheer(): void {
+    if (this.cheerWaits <= 0 || --this.cheerWaits > 0) return;
+    this.player.cheer();
+    const ms = this.boss.victory() * 1000;
+    this.checkClear(ms + 800, false);
+    this.time.delayedCall(ms + 300, () => {
+      this.player.endVictory();
+      const missing = this.missingGoals();
+      if (missing.length && !this.cleared) this.events.emit('toast', `STILL NEEDED: ${missing.join(' + ')}`, '#ff8787', 3000);
+    });
   }
 
   get quotaMet(): boolean {
     return this.destroyedValue >= this.totalValue * TUNING.quota;
   }
 
-  private checkClear(): void {
+  private checkClear(holdMs = 3800, jingle = true): void {
     if (this.cleared) return;
     if (!this.quotaMet || this.collected.size < this.level.pickups.length || !this.bossDefeated) return;
     this.cleared = true;
     GameState.markCleared(this.level.id, this.level.index);
-    sfx.clear();
+    if (jingle) sfx.clear();
     this.events.emit('toast', 'NEIGHBORHOOD CLEARED!', '#69db7c', 3500);
     const stats = {
       percent: Math.round((this.destroyedValue / this.totalValue) * 100),
@@ -852,7 +877,7 @@ export class GameScene extends Phaser.Scene {
       total: this.level.pickups.length,
       level: this.level.id,
     };
-    this.time.delayedCall(3800, () => {
+    this.time.delayedCall(Math.max(3800, holdMs), () => {
       this.cameras.main.fadeOut(600, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Continue', stats));
     });
