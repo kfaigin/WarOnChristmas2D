@@ -6,6 +6,7 @@ import bellsUrl from '../assets/audio/sleighbells.mp3';
 import screenChangeUrl from '../assets/audio/screenchange_bells.mp3';
 /** The user's Hava Nagila clip for the menorah pickup screen. */
 import havaNagilaUrl from '../assets/audio/havanagila.mp3';
+import gateSlamUrl from '../assets/audio/gateslam.mp3';
 
 const crashUrls = Object.values(
   import.meta.glob('../assets/audio/crash*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
@@ -151,8 +152,9 @@ function noise(dur: number, vol: number): void {
 }
 
 export const sfx = {
-  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, ...mariaVoiceUrls, ...mariaHighUrls, screamUrl, explosionUrl, bellsUrl, screenChangeUrl, havaNagilaUrl].forEach((u) => void preload(u)),
+  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, ...mariaVoiceUrls, ...mariaHighUrls, screamUrl, explosionUrl, bellsUrl, screenChangeUrl, havaNagilaUrl, gateSlamUrl].forEach((u) => void preload(u)),
   death: () => sample(deathUrl, 0.9),
+  gateSlam: () => sample(gateSlamUrl, 0.9),
   toggleMute: () => {
     muted = !muted;
     if (muted) [...loops.keys()].forEach((u) => setLoop(u, false, 0));

@@ -726,6 +726,7 @@ export class GameScene extends Phaser.Scene {
     const a = this.level.arena;
     this.bossActive = true;
     this.gate.enableBody(false, 0, 0, true, true);
+    sfx.gateSlam();
     // Arena walls are infinitely tall so knockback can't throw the player over the gate.
     const left = (this.gate.body as Phaser.Physics.Arcade.StaticBody).right;
     this.physics.world.setBounds(left, -200, a.x2 - left, this.level.height + 400);
