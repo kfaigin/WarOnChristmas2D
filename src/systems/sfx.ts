@@ -26,6 +26,9 @@ const elfDieUrls = Object.values(
 const mariaVoiceUrls = Object.values(
   import.meta.glob('../assets/audio/mariasing*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
 );
+const mariaHighUrls = Object.values(
+  import.meta.glob('../assets/audio/mariahigh*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
+);
 /** Decoration kinds with their own break sounds; everything else crashes. */
 const breakPools: Record<string, string[]> = { lights: glassUrls, candles: candleUrls, wreath: wreathUrls };
 const pick = (urls: string[]): string => urls[Math.floor(Math.random() * urls.length)];
@@ -46,13 +49,18 @@ function audio(): AudioContext | null {
 }
 
 const samples = new Map<string, Promise<AudioBuffer | null>>();
+/** Decoded sample lengths in seconds, known once a sample has loaded. */
+const durations = new Map<string, number>();
 
 /** Fetch and decode a sample once, ahead of time so it plays without delay. */
 function preload(url: string): Promise<AudioBuffer | null> {
   const a = audio();
   if (!a) return Promise.resolve(null);
   if (!samples.has(url)) {
-    samples.set(url, fetch(url).then((r) => r.arrayBuffer()).then((b) => a.decodeAudioData(b)).catch(() => null));
+    samples.set(url, fetch(url).then((r) => r.arrayBuffer()).then((b) => a.decodeAudioData(b)).then((buf) => {
+      durations.set(url, buf.duration);
+      return buf;
+    }).catch(() => null));
   }
   return samples.get(url)!;
 }
@@ -140,7 +148,7 @@ function noise(dur: number, vol: number): void {
 }
 
 export const sfx = {
-  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, ...mariaVoiceUrls, screamUrl, explosionUrl, bellsUrl, screenChangeUrl].forEach((u) => void preload(u)),
+  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, ...mariaVoiceUrls, ...mariaHighUrls, screamUrl, explosionUrl, bellsUrl, screenChangeUrl].forEach((u) => void preload(u)),
   death: () => sample(deathUrl, 0.9),
   toggleMute: () => {
     muted = !muted;
@@ -189,8 +197,14 @@ export const sfx = {
     tone(440, dur, 'sawtooth', 0.035, 30);
     tone(660, dur, 'triangle', 0.03, 40);
   },
-  /** One of the user's shout-sung clips, at random: Maria's serenade and high note. */
-  mariaVoice: () => sample(pick(mariaVoiceUrls), 0.8),
+  /** One of the user's shout-sung clips, at random, for Maria's serenade. Returns its length in seconds. */
+  mariaVoice: (): number => {
+    const url = pick(mariaVoiceUrls);
+    sample(url, 0.8);
+    return durations.get(url) ?? 2.9;
+  },
+  /** One of the user's high-note clips, at random, as Maria summons her icicles. */
+  mariaHighNote: () => sample(pick(mariaHighUrls), 0.8),
   mariaHigh: () => tone(1760, 0.7, 'sine', 0.05, 300),
   micThrow: () => tone(500, 0.3, 'triangle', 0.04, 500),
   icicle: () => tone(2400, 0.12, 'triangle', 0.04, -1200),
