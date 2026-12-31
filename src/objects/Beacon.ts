@@ -64,9 +64,12 @@ export class Beacon extends Enemy {
   activate(): void {
     this.state = 'idle';
     this.until = this.scene.time.now + 1200;
-    sfx.bossRoar();
+    sfx.beaconIntro(true);
     this.scene.cameras.main.shake(400, 0.006);
   }
+
+  readonly intro = sfx.beaconIntro;
+  readonly victory = sfx.beaconVictory;
 
   reset(): void {
     this.enableBody(true, this.homeX, this.homeY, true, true);
@@ -330,7 +333,6 @@ export class Beacon extends Enemy {
     this.body.setAllowGravity(true);
     this.play('beacon_die');
     sfx.beaconScream();
-    this.scene.cameras.main.shake(SCREAM_MS, 0.002);
     this.scene.onBossDying();
     this.scene.time.delayedCall(SCREAM_MS, () => this.explode());
   }
@@ -341,7 +343,6 @@ export class Beacon extends Enemy {
     burst(this.scene, x, y, 3);
     sfx.beaconExplode();
     this.disableBody(true, true);
-    this.scene.cameras.main.shake(500, 0.012);
     this.scene.cameras.main.flash(250, 255, 240, 200);
     for (let i = 1; i <= 3; i++) {
       this.scene.time.delayedCall(i * 180, () => burst(this.scene, x + Phaser.Math.Between(-20, 20), y - Phaser.Math.Between(0, 20), 1.5));

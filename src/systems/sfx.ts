@@ -7,6 +7,10 @@ import screenChangeUrl from '../assets/audio/screenchange_bells.mp3';
 /** The user's Hava Nagila clip for the menorah pickup screen. */
 import havaNagilaUrl from '../assets/audio/havanagila.mp3';
 import gateSlamUrl from '../assets/audio/gateslam.mp3';
+import beaconIntroUrl from '../assets/audio/beacon_intro.mp3';
+import mariaIntroUrl from '../assets/audio/maria_intro.mp3';
+import venisonUrl from '../assets/audio/venison_effects.mp3';
+import secularUrl from '../assets/audio/secular_celebration.mp3';
 
 const crashUrls = Object.values(
   import.meta.glob('../assets/audio/crash*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
@@ -152,9 +156,21 @@ function noise(dur: number, vol: number): void {
 }
 
 export const sfx = {
-  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, ...mariaVoiceUrls, ...mariaHighUrls, screamUrl, explosionUrl, bellsUrl, screenChangeUrl, havaNagilaUrl, gateSlamUrl].forEach((u) => void preload(u)),
+  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, ...mariaVoiceUrls, ...mariaHighUrls, screamUrl, explosionUrl, bellsUrl, screenChangeUrl, havaNagilaUrl, gateSlamUrl, beaconIntroUrl, mariaIntroUrl, venisonUrl, secularUrl].forEach((u) => void preload(u)),
   death: () => sample(deathUrl, 0.9),
   gateSlam: () => sample(gateSlamUrl, 0.9),
+  /** Boss entrance clips: play once, faded out early if the fight ends first. */
+  beaconIntro: (on: boolean) => setLoop(beaconIntroUrl, on, 0.5, false),
+  mariaIntro: (on: boolean) => setLoop(mariaIntroUrl, on, 0.9, false),
+  /** Boss-kill victory clips. Return their length in seconds. */
+  beaconVictory: (): number => {
+    sample(venisonUrl, 0.9);
+    return durations.get(venisonUrl) ?? 3.1;
+  },
+  mariaVictory: (): number => {
+    sample(secularUrl, 0.9);
+    return durations.get(secularUrl) ?? 8.3;
+  },
   toggleMute: () => {
     muted = !muted;
     if (muted) [...loops.keys()].forEach((u) => setLoop(u, false, 0));

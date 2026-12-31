@@ -62,9 +62,12 @@ export class MariaCandy extends Enemy {
     this.state = 'idle';
     this.until = this.scene.time.now + 1200;
     this.setTexture('maria_high');
-    sfx.mariaHigh();
+    sfx.mariaIntro(true);
     this.scene.cameras.main.shake(400, 0.006);
   }
+
+  readonly intro = sfx.mariaIntro;
+  readonly victory = sfx.mariaVictory;
 
   reset(): void {
     this.enableBody(true, this.homeX, this.homeY, true, true);
@@ -368,7 +371,6 @@ export class MariaCandy extends Enemy {
     this.setVelocity(0, Math.max(0, this.body.velocity.y));
     this.play('maria_die');
     sfx.mariaScream();
-    this.scene.cameras.main.shake(DIE_MS, 0.002);
     this.scene.onBossDying();
     this.scene.time.delayedCall(DIE_MS, () => this.explode());
   }
@@ -381,7 +383,6 @@ export class MariaCandy extends Enemy {
     sfx.grenade();
     sfx.slam();
     this.disableBody(true, true);
-    this.scene.cameras.main.shake(500, 0.012);
     this.scene.cameras.main.flash(250, 255, 220, 235);
     for (let i = 1; i <= 3; i++) {
       this.scene.time.delayedCall(i * 180, () => burst(this.scene, x + Phaser.Math.Between(-20, 20), y - Phaser.Math.Between(0, 20), 1.5));
