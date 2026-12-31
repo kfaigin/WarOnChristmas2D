@@ -4,6 +4,8 @@ import explosionUrl from '../assets/audio/beacon_explosion.mp3';
 import bellsUrl from '../assets/audio/sleighbells.mp3';
 /** The user's notification-bells screen-change sound. */
 import screenChangeUrl from '../assets/audio/screenchange_bells.mp3';
+/** The user's Hava Nagila clip for the menorah pickup screen. */
+import havaNagilaUrl from '../assets/audio/havanagila.mp3';
 
 const crashUrls = Object.values(
   import.meta.glob('../assets/audio/crash*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
@@ -85,8 +87,8 @@ interface Loop {
 }
 const loops = new Map<string, Loop>();
 
-/** Start (with a short fade-in) or fade out a looping sample; repeated calls with the same state do nothing. */
-function setLoop(url: string, on: boolean, vol: number): void {
+/** Start (with a short fade-in) or fade out a looping (or play-once) sample; repeated calls with the same state do nothing. */
+function setLoop(url: string, on: boolean, vol: number, repeat = true): void {
   const cur = loops.get(url);
   if (on && !muted) {
     if (cur) return;
@@ -97,7 +99,8 @@ function setLoop(url: string, on: boolean, vol: number): void {
       if (!a || !buf || loops.get(url) !== l) return;
       l.src = a.createBufferSource();
       l.src.buffer = buf;
-      l.src.loop = true;
+      l.src.loop = repeat;
+      if (!repeat) l.src.onended = () => loops.get(url) === l && loops.delete(url);
       l.gain = a.createGain();
       l.gain.gain.setValueAtTime(0, a.currentTime);
       l.gain.gain.linearRampToValueAtTime(vol, a.currentTime + 0.15);
@@ -148,7 +151,7 @@ function noise(dur: number, vol: number): void {
 }
 
 export const sfx = {
-  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, ...mariaVoiceUrls, ...mariaHighUrls, screamUrl, explosionUrl, bellsUrl, screenChangeUrl].forEach((u) => void preload(u)),
+  unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, ...mariaVoiceUrls, ...mariaHighUrls, screamUrl, explosionUrl, bellsUrl, screenChangeUrl, havaNagilaUrl].forEach((u) => void preload(u)),
   death: () => sample(deathUrl, 0.9),
   toggleMute: () => {
     muted = !muted;
@@ -166,6 +169,8 @@ export const sfx = {
   breakProp: (kind: string) => sample(pick(breakPools[kind] ?? crashUrls), 0.6),
   hurt: () => sample(pick(hurtUrls), 0.7),
   pickup: () => sample(screenChangeUrl, 0.7),
+  /** Hava Nagila, once, while the menorah screen is up; fades out when it closes. */
+  menorahSong: (on: boolean) => setLoop(havaNagilaUrl, on, 0.55, false),
   power: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.14, 'square', 0.05, 0, i * 0.09)),
   shoot: () => tone(700, 0.08, 'triangle', 0.05, -300),
   elfDie: () => sample(pick(elfDieUrls), 0.7),

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { sfx } from '../systems/sfx';
 import { IS_TOUCH } from '../systems/touch';
 import { label, uiCam } from './menu';
 
@@ -9,6 +10,8 @@ export interface Announcement {
   hint?: string;
   /** Shake the game camera when play resumes. */
   shake?: boolean;
+  /** Starts (true) and stops (false) a sound that plays only while the message is up. */
+  sound?: (on: boolean) => void;
 }
 
 export const MONKEY_INTRO: Announcement = {
@@ -21,6 +24,7 @@ export const MENORAH_INTRO: Announcement = {
   title: 'Chanukah Menorah!',
   body: 'You now have the traditional Chanukah power of\nshooting candles at your enemies! Latkes not included.',
   hint: IS_TOUCH ? 'Fire: the FIRE button' : 'Fire: K / Right-click / RT',
+  sound: sfx.menorahSong,
 };
 
 export const MUHINDI_INTRO: Announcement = {
@@ -37,6 +41,10 @@ export class AnnounceScene extends Phaser.Scene {
 
   create(a: Announcement): void {
     uiCam(this);
+    if (a.sound) {
+      a.sound(true);
+      this.events.once('shutdown', () => a.sound!(false));
+    }
     this.add.rectangle(480, 270, 960, 540, 0x05070f, 0.6).setDepth(50);
     const title = label(this, 480, 200, a.title, 26, '#ffd43b');
     label(this, 480, 300, a.body, 13, '#ffffff').setLineSpacing(10);

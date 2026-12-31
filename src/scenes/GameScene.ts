@@ -650,8 +650,8 @@ export class GameScene extends Phaser.Scene {
     burst(this, def.x, def.y, 0.6);
     if (def.type === 'menorah') {
       GameState.grantPower('menorah');
-      sfx.power();
       if (announce) this.announce(MENORAH_INTRO);
+      else sfx.power();
     } else if (def.type === 'muhindi') {
       GameState.grantPower('grenade');
       this.player.activePower = GameState.save.powers.indexOf('grenade');
