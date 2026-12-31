@@ -209,6 +209,8 @@ export class GameScene extends Phaser.Scene {
       this.boss.canLandOn((plat as Phaser.GameObjects.TileSprite).body as Phaser.Physics.Arcade.StaticBody),
     );
     this.physics.add.collider(this.shots, this.solids, (s) => s.destroy());
+    // Checked in the physics step too: fast icicles would otherwise hit the ground before the player's head.
+    this.physics.add.overlap(this.enemyShots, this.player, (_p, s) => this.shotHitsPlayer(s as Phaser.Physics.Arcade.Image));
     this.physics.add.collider(this.enemyShots, this.solids, (s) => s.destroy());
     this.physics.add.collider(this.grenades, this.solids, (g) => this.explodeGrenade(g as Phaser.Physics.Arcade.Image));
     this.physics.add.collider(this.grenades, this.oneWays, (g) => this.explodeGrenade(g as Phaser.Physics.Arcade.Image));
@@ -544,11 +546,14 @@ export class GameScene extends Phaser.Scene {
         s.destroy();
         continue;
       }
-      if (pr && Phaser.Geom.Intersects.RectangleToRectangle(s.getBounds(), pr)) {
-        p.hurt((s.getData('dmg') as number | undefined) ?? TUNING.elf.cane, s.x);
-        s.destroy();
-      }
+      if (pr && Phaser.Geom.Intersects.RectangleToRectangle(s.getBounds(), pr)) this.shotHitsPlayer(s);
     }
+  }
+
+  private shotHitsPlayer(s: Phaser.Physics.Arcade.Image): void {
+    if (!s.active || this.player.dead) return;
+    this.player.hurt((s.getData('dmg') as number | undefined) ?? TUNING.elf.cane, s.x);
+    s.destroy();
   }
 
   private updateShots(time: number): void {
@@ -849,12 +854,14 @@ export class GameScene extends Phaser.Scene {
   private stepToCheer(): void {
     if (this.cheerWaits <= 0 || --this.cheerWaits > 0) return;
     this.player.cheer();
-    const ms = this.boss.victory() * 1000;
-    this.checkClear(ms + 800, false);
-    this.time.delayedCall(ms + 300, () => {
-      this.player.endVictory();
-      const missing = this.missingGoals();
-      if (missing.length && !this.cleared) this.events.emit('toast', `STILL NEEDED: ${missing.join(' + ')}`, '#ff8787', 3000);
+    this.time.delayedCall(1000, () => {
+      const ms = this.boss.victory() * 1000;
+      this.checkClear(ms + 800, false);
+      this.time.delayedCall(ms + 300, () => {
+        this.player.endVictory();
+        const missing = this.missingGoals();
+        if (missing.length && !this.cleared) this.events.emit('toast', `STILL NEEDED: ${missing.join(' + ')}`, '#ff8787', 3000);
+      });
     });
   }
 
