@@ -12,6 +12,8 @@ export interface Announcement {
   shake?: boolean;
   /** Starts (true) and stops (false) a sound that plays only while the message is up. */
   sound?: (on: boolean) => void;
+  /** Runs as play resumes. */
+  onClose?: () => void;
 }
 
 export const MONKEY_INTRO: Announcement = {
@@ -57,6 +59,7 @@ export class AnnounceScene extends Phaser.Scene {
       if (done || prompt.alpha === 0) return;
       done = true;
       this.scene.resume('Game');
+      a.onClose?.();
       if (a.shake) this.scene.get('Game').cameras.main.shake(300, 0.005);
       this.scene.stop();
     };

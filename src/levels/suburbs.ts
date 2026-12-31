@@ -40,6 +40,8 @@ export interface LevelDef {
   arena: { x1: number; x2: number; triggerX: number; bossX: number };
   boss: 'beacon' | 'maria';
   bossName: string;
+  /** Title-card text shown, frozen, when the arena gate shuts. */
+  bossIntro: string;
   skyline: string;
   /** Ground stretches covered in slippery ice. */
   ice: [number, number][];
@@ -238,6 +240,7 @@ export function buildSuburbs(): LevelDef {
     arena: { x1: a1, x2: width, triggerX: a1 + 70, bossX: a1 + 400 },
     boss: 'beacon',
     bossName: 'BEACON',
+    bossIntro: "It's Beacon, the searchlight-nosed reindeer!\nWatch out for his bright light and baby reindeer!",
     skyline: 'skyline',
     ice: [],
     buildings: [],
