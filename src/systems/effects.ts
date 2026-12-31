@@ -85,3 +85,59 @@ export function floatText(scene: Phaser.Scene, x: number, y: number, text: strin
     .setDepth(60);
   scene.tweens.add({ targets: t, y: y - 22, alpha: 0, duration: 900, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
 }
+
+const POP_MS = 1000;
+
+/** Pop-up health bar over a mob: what's left, with the chunk just knocked off flashing white and draining away. */
+export class HealthPop {
+  private readonly g: Phaser.GameObjects.Graphics;
+  private frac = 1;
+  private lag = 1;
+  private at = -Infinity;
+  private dead = false;
+  private readonly onUpdate = (_t: number, delta: number) => this.draw(delta);
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly target: Phaser.GameObjects.GameObject & { x: number; body: Phaser.Physics.Arcade.Body },
+  ) {
+    this.g = scene.add.graphics().setDepth(60).setVisible(false);
+    scene.events.on('update', this.onUpdate);
+    scene.events.once('shutdown', () => this.destroy());
+    target.once('destroy', () => this.destroy());
+  }
+
+  show(before: number, after: number, max: number): void {
+    const now = this.scene.time.now;
+    if (now - this.at > POP_MS) this.lag = before / max;
+    this.frac = Math.max(0, after / max);
+    this.at = now;
+  }
+
+  private draw(delta: number): void {
+    const t = this.scene.time.now - this.at;
+    if (t > POP_MS) {
+      this.g.setVisible(false);
+      return;
+    }
+    if (t > 150) this.lag = Math.max(this.frac, this.lag - (delta / 1000) * 1.2);
+    const s = t < 140 ? Phaser.Math.Easing.Back.Out(t / 140) : 1;
+    const w = Math.max(14, this.target.body.width + 4) * s;
+    const h = 2 * s;
+    const x = this.target.x - w / 2;
+    const y = this.target.body.top - 5 - 4 * Phaser.Math.Easing.Cubic.Out(Math.min(1, t / 300));
+    const color = this.frac > 0.5 ? 0x51cf66 : this.frac > 0.25 ? 0xffd43b : 0xff6b6b;
+    this.g.clear().setVisible(true).setAlpha(t < 700 ? 1 : 1 - (t - 700) / (POP_MS - 700));
+    this.g.fillStyle(0x000000, 0.8).fillRect(x - 0.5, y - 0.5, w + 1, h + 1);
+    this.g.fillStyle(0x343a40, 1).fillRect(x, y, w, h);
+    this.g.fillStyle(0xffffff, 1).fillRect(x, y, w * this.lag, h);
+    this.g.fillStyle(color, 1).fillRect(x, y, w * this.frac, h);
+  }
+
+  destroy(): void {
+    if (this.dead) return;
+    this.dead = true;
+    this.scene.events.off('update', this.onUpdate);
+    this.g.destroy();
+  }
+}
