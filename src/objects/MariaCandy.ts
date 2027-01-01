@@ -353,7 +353,7 @@ export class MariaCandy extends Enemy {
           sfx.slam();
           this.scene.cameras.main.shake(300, 0.01);
           burst(this.scene, this.x, this.body.bottom, 1);
-          const r = new Phaser.Geom.Rectangle(this.x - 60, this.body.bottom - 14, 120, 16);
+          const r = new Phaser.Geom.Rectangle(this.x - 28, this.body.bottom - 14, 56, 16);
           this.scene.enemyAttack(r, TUNING.maria.slam, this.x);
         } else if (time >= this.until) this.rest(time);
         break;
