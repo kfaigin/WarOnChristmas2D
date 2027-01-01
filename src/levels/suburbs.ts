@@ -20,6 +20,8 @@ export interface MobDef { type: 'fairy' | 'tree'; x: number; y: number; minX: nu
 /** Code-drawn town-square building facade, bottom-left anchored on the ground. */
 export interface BuildingDef { key: string; kind: 'shop' | 'cafe' | 'diner' | 'hall' | 'bandstand' | 'playground' | 'rink'; x: number; w: number; h: number; floors: number[]; sign?: string; seed: number; style?: 'gable' | 'side' | 'dutch' | 'mansard'; ledge?: number }
 export interface CheckpointDef { x: number; y: number }
+/** A playground slide: a quadratic curve from (x0, y0) high on the left, bent toward (cx, cy), down to (x1, y1). */
+export interface SlideDef { x0: number; y0: number; cx: number; cy: number; x1: number; y1: number }
 
 export interface LevelDef {
   id: string;
@@ -45,6 +47,7 @@ export interface LevelDef {
   skyline: string;
   /** Ground stretches covered in slippery ice. */
   ice: [number, number][];
+  slides: SlideDef[];
   buildings: BuildingDef[];
   mobs: MobDef[];
   next?: string;
@@ -243,6 +246,7 @@ export function buildSuburbs(): LevelDef {
     bossIntro: "It's Beacon, the searchlight-nosed reindeer!\nWatch out for his bright light and baby reindeer!",
     skyline: 'skyline',
     ice: [],
+    slides: [],
     buildings: [],
     mobs: [],
     next: 'townsquare',
