@@ -178,6 +178,8 @@ export const sfx = {
   },
   isMuted: () => muted,
   jump: () => tone(320, 0.12, 'square', 0.05, 240),
+  /** Slide-whistle swoop down the playground slide. */
+  slide: () => tone(1100, 0.5, 'sine', 0.06, -750),
   punch: () => tone(140, 0.08, 'square', 0.06, -60),
   stomp: () => {
     tone(90, 0.2, 'triangle', 0.15, -50);

@@ -5,6 +5,30 @@ import { sfx } from '../systems/sfx';
 import type { Controls } from '../systems/Controls';
 import type { GameScene } from '../scenes/GameScene';
 import { MONKEY_INTRO } from '../scenes/AnnounceScene';
+import type { SlideDef } from '../levels/suburbs';
+
+/** Point and (unnormalized) tangent on a slide's curve at t in [0, 1]. */
+function slideAt(s: SlideDef, t: number) {
+  const u = 1 - t;
+  return {
+    x: u * u * s.x0 + 2 * u * t * s.cx + t * t * s.x1,
+    y: u * u * s.y0 + 2 * u * t * s.cy + t * t * s.y1,
+    dx: 2 * u * (s.cx - s.x0) + 2 * t * (s.x1 - s.cx),
+    dy: 2 * u * (s.cy - s.y0) + 2 * t * (s.y1 - s.cy),
+  };
+}
+
+/** The t whose curve point has this x (x is monotonic along a slide). */
+function slideTAtX(s: SlideDef, x: number): number {
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 20; i++) {
+    const mid = (lo + hi) / 2;
+    if (slideAt(s, mid).x < x) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare scene: GameScene;
@@ -29,6 +53,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private stompHits = new Set<object>();
   /** Boss-kill cutscene: no control while heading down to the ground, then a raised fist. */
   victory: '' | 'down' | 'cheer' = '';
+  private slide: SlideDef | null = null;
+  private slideT = 0;
+  private slideSpeed = 0;
+  /** Feet position at the previous update, to catch fast falls crossing a slide between frames. */
+  private feetX = 0;
+  private feetY = 0;
 
   constructor(scene: GameScene, x: number, y: number) {
     super(scene, x, y, 'p_idle0');
@@ -94,6 +124,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   /** Thrown clear by Beacon bucking: no damage, brief loss of control. */
   bucked(dir: number): void {
     const now = this.scene.time.now;
+    this.endSlide();
     this.stomping = false;
     this.hurtUntil = now + 350;
     this.stompSafeUntil = now + 700;
@@ -106,6 +137,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.health -= dmg;
     this.invulnUntil = now + TUNING.player.iframes;
     if (knockback) {
+      this.endSlide();
       this.hurtUntil = now + 220;
       this.stomping = false;
       const dir = Math.sign(this.x - fromX) || -this.facing;
@@ -127,6 +159,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.health = this.maxHealth;
     this.dead = false;
     this.stomping = false;
+    this.endSlide();
     this.enableBody(true, x, y, true, true);
     this.setVelocity(0, 0);
     this.scene.tweens.killTweensOf(this);
@@ -136,6 +169,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   /** Collapse in place (still falling under gravity) and fade out just before respawn. */
   die(fadeAfter: number): void {
+    this.endSlide();
     this.dead = true;
     this.stomping = false;
     if (this.sz !== 1) this.setScale(1 / ART);
@@ -151,6 +185,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dead) return;
     if (this.monkeyUntil) this.endMonkey();
     this.victory = 'down';
+    this.endSlide();
     this.stomping = false;
     this.hurtUntil = 0;
     this.punchUntil = 0;
@@ -191,6 +226,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     if (this.monkeyUntil && time >= this.monkeyUntil) this.endMonkey();
+    const prevX = this.feetX;
+    const prevY = this.feetY;
+    this.feetX = this.body.center.x;
+    this.feetY = this.body.bottom;
+    if (this.slide || this.tryStartSlide(prevX, prevY)) {
+      this.updateSlide(c, time, delta);
+      return;
+    }
     const T = TUNING.player;
     const monkey = this.isMonkey;
     const ground = this.onGround;
@@ -294,6 +337,70 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     else if (!ground) this.setFrameKey(this.body.velocity.y < 0 ? `${pre}_jump` : `${pre}_fall`);
     else if (Math.abs(this.body.velocity.x) > 10) this.play(`${pre}_run`, true);
     else this.play(`${pre}_idle`, true);
+  }
+
+  /** Landing on a playground slide (falling onto it, or stepping off its top) starts a ride down. */
+  private tryStartSlide(prevX: number, prevY: number): boolean {
+    const b = this.body;
+    if (this.onGround || b.velocity.y < 0 || this.stomping) return false;
+    const x = b.center.x;
+    for (const s of this.scene.level.slides) {
+      if (x < s.x0 || x > s.x1) continue;
+      const t = slideTAtX(s, x);
+      const y = slideAt(s, t).y;
+      const wasY = slideAt(s, slideTAtX(s, Phaser.Math.Clamp(prevX, s.x0, s.x1))).y;
+      if (b.bottom >= y - 3 && b.bottom <= y + 24 && prevY <= wasY + 3) {
+        this.slide = s;
+        this.slideT = t;
+        this.slideSpeed = Math.max(150, Math.abs(b.velocity.x));
+        b.setAllowGravity(false);
+        b.checkCollision.none = true;
+        this.setVelocity(0, 0);
+        sfx.slide();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Rides the curve, speeding up on the steep part; jump to hop off, or run out of the bottom. */
+  private updateSlide(c: Controls, time: number, delta: number): void {
+    const s = this.slide!;
+    const dt = Math.min(delta, 50) / 1000;
+    this.lastGround = time;
+    const here = slideAt(s, this.slideT);
+    const len = Math.hypot(here.dx, here.dy);
+    if (c.jumpPressed && time >= this.hurtUntil) {
+      this.endSlide();
+      this.setVelocity((here.dx / len) * this.slideSpeed, -TUNING.player.jumpVel * (this.isMonkey ? 1.05 : 1));
+      this.jumpCut = false;
+      this.lastGround = -1e9;
+      sfx.jump();
+      return;
+    }
+    this.slideSpeed = Math.min(420, this.slideSpeed + 900 * (here.dy / len) * dt);
+    this.slideT = Math.min(1, this.slideT + (this.slideSpeed * dt) / len);
+    const p = slideAt(s, this.slideT);
+    // reset() also moves body.prev, so the physics post-update doesn't apply this move a second time
+    this.body.reset(this.x + p.x - this.body.center.x, this.y + p.y - this.body.bottom);
+    this.facing = 1;
+    this.setFlipX(false);
+    this.setRotation(Math.atan2(p.dy, p.dx) * 0.5);
+    this.setAlpha(time < this.invulnUntil && Math.floor(time / 80) % 2 ? 0.4 : 1);
+    this.setFrameKey(`${this.isMonkey ? 'm' : 'p'}_fall`);
+    // Shoot out of the bottom level with the ground; a steep downward exit can skip the ground collision.
+    if (this.slideT >= 1) {
+      this.endSlide();
+      this.setVelocity(Math.min(this.slideSpeed, 320), 0);
+    }
+  }
+
+  private endSlide(): void {
+    if (!this.slide) return;
+    this.slide = null;
+    this.body.setAllowGravity(true);
+    this.body.checkCollision.none = false;
+    this.setRotation(0);
   }
 
   private setFrameKey(key: string): void {

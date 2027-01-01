@@ -1,6 +1,6 @@
 import type { PropKind } from '../art/props';
 import type {
-  BuildingDef, CheckpointDef, ElfDef, LevelDef, MobDef, PickupDef, PlatformDef, PlatformKind, PropDef,
+  BuildingDef, CheckpointDef, ElfDef, LevelDef, MobDef, PickupDef, PlatformDef, PlatformKind, PropDef, SlideDef,
 } from './suburbs';
 
 const G = 368;
@@ -16,6 +16,7 @@ export function buildTownSquare(): LevelDef {
   const checkpoints: CheckpointDef[] = [{ x: 80, y: G }];
   const pits: [number, number][] = [];
   const ice: [number, number][] = [];
+  const slides: SlideDef[] = [];
   let pid = 0;
   let eid = 0;
   let seed = 300;
@@ -136,7 +137,8 @@ export function buildTownSquare(): LevelDef {
   plat(x + 10, x + 50, G - 30, 'metal');
   plat(x + 50, x + 100, G - 62, 'metal');
   const top = plat(x + 90, x + 150, G - 96, 'metal');
-  plat(x + 160, x + 210, G - 40, 'metal');
+  // matches the slide drawn by the playground facade
+  slides.push({ x0: x + 150, y0: G - 96, cx: x + 190, cy: G - 70, x1: x + 216, y1: G - 4 });
   prop('candles', x + 120, top.y);
   prop('nativity', x + 260, G);
   tree(x + 70, x + 20, x + 200, 1.25);
@@ -204,6 +206,7 @@ export function buildTownSquare(): LevelDef {
     bossIntro: "It's everyone's favorite holiday diva: Maria Candy!\nIf her power-notes don't get you, her stage dives just might!",
     skyline: 'skyline_town',
     ice,
+    slides,
     buildings,
     mobs,
   };
