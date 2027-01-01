@@ -22,6 +22,9 @@ export class MariaCandy extends Enemy {
   private step = 0;
   /** No singing attacks this soon after she appears. */
   private quietUntil = 0;
+  /** Her first spotlight waits until about 16 s into the fight; other attacks fill the gap. */
+  private spotlightAt = 0;
+  private filler = 0;
   private coneAngle = 0;
   private stompImmuneUntil = 0;
   private gfx: Phaser.GameObjects.Graphics;
@@ -64,6 +67,7 @@ export class MariaCandy extends Enemy {
     this.state = 'idle';
     this.until = this.scene.time.now + 1200;
     this.quietUntil = this.scene.time.now + 5000;
+    this.spotlightAt = this.scene.time.now + 15400;
     this.setTexture('maria_high');
     sfx.mariaIntro(true);
     this.scene.cameras.main.shake(400, 0.006);
@@ -171,6 +175,15 @@ export class MariaCandy extends Enemy {
     let atk = this.pattern[this.step % this.pattern.length];
     this.step++;
     while (time < this.quietUntil && (atk === 'serenade' || atk === 'high')) atk = this.pattern[this.step++ % this.pattern.length];
+    if (atk === 'serenade' && time < this.spotlightAt) {
+      this.step--;
+      if (this.spotlightAt - time < 2500) {
+        this.rest(time);
+        this.until = this.spotlightAt;
+        return;
+      }
+      atk = (['call', 'mic', 'dive'] as const)[this.filler++ % 3];
+    }
     const p = this.scene.player;
     this.face(Math.sign(p.x - this.x) || -1);
     this.anims.stop();
