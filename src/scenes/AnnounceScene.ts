@@ -24,7 +24,7 @@ export const MONKEY_INTRO: Announcement = {
 
 export const MENORAH_INTRO: Announcement = {
   title: 'Chanukah Menorah!',
-  body: 'You now have the traditional Chanukah power of\nshooting candles at your enemies! Latkes not included.',
+  body: 'You now have the traditional Chanukah power of\nshooting candles at your enemies!\nLatkes not included.',
   hint: IS_TOUCH ? 'Fire: the FIRE button' : 'Fire: K / Right-click / RT',
   sound: sfx.menorahSong,
 };
