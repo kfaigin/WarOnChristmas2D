@@ -60,7 +60,7 @@ export const TUNING = {
   meter: { max: 100, perValue: 4 },
   fairy: { health: 20, contact: 6, speed: 40, dive: 210 },
   wtree: { health: 60, contact: 10, speed: 22, swipe: 14 },
-  santa: { health: 520, contact: 12, slam: 20, present: 12, boom: 16, sleighPresent: 12 },
+  santa: { health: 380, contact: 10, slam: 16, present: 10, boom: 12, sleighPresent: 10 },
   maria: { health: 420, contact: 12, serenade: 16, mic: 12, icicle: 10, slam: 22 },
   candle: { damage: 15, speed: 380, cooldown: 280 },
   /** Ranged weapons do this fraction of their damage to bosses. */

@@ -8,8 +8,10 @@ import { sfx } from '../systems/sfx';
 const DIE_MS = 1600;
 /** Sleigh flight height above the arena floor: clear of the top candy-cane ledge. */
 const SLEIGH_Y = 124;
+/** Santa fades out this long before his sleigh swoops in. */
+const VANISH_MS = 700;
 
-type SantaState = 'dormant' | 'idle' | 'toss' | 'raise' | 'air' | 'dizzy' | 'call' | 'sleigh' | 'drop' | 'dead';
+type SantaState = 'dormant' | 'idle' | 'toss' | 'raise' | 'air' | 'dizzy' | 'call' | 'vanish' | 'sleigh' | 'drop' | 'dead';
 type Attack = 'toss' | 'slam' | 'call' | 'sleigh';
 
 /** Santa Claus, the mall's Meet Santa display gone rogue: sack slams, exploding presents, a sleigh run, and his helpers. */
@@ -62,19 +64,20 @@ export class Santa extends Enemy {
     this.state = 'dormant';
     this.step = 0;
     this.clearTint();
+    this.setAlpha(1);
     this.setTexture('santa_idle');
     this.setVelocity(0, 0);
     this.sleigh.setVisible(false);
   }
 
   takeHit(dmg: number, fromX: number, knockback = true): boolean {
-    if (this.state === 'sleigh' || this.state === 'dormant') return false;
+    if (this.state === 'vanish' || this.state === 'sleigh' || this.state === 'dormant') return false;
     return super.takeHit(dmg, fromX, knockback);
   }
 
   acceptStomp(): boolean {
     const now = this.scene.time.now;
-    if (now < this.stompImmuneUntil || this.state === 'sleigh') return false;
+    if (now < this.stompImmuneUntil || this.state === 'vanish' || this.state === 'sleigh') return false;
     this.stompImmuneUntil = now + 700;
     return true;
   }
@@ -118,22 +121,32 @@ export class Santa extends Enemy {
       this.until = time + 1100;
       this.setTexture('santa_call');
       sfx.hoho();
-      this.scene.spawnSantaHelpers(this.enraged ? 3 : 2, this.enraged ? 2 : 1);
+      this.scene.spawnSantaHelpers(this.enraged ? 2 : 1, 1);
     } else {
-      // Sleigh run: Santa whistles up his sleigh and crosses the arena, bombing it with presents.
-      const a = this.scene.level.arena;
-      this.state = 'sleigh';
-      this.sleighDir = this.x > (a.x1 + a.x2) / 2 ? -1 : 1;
-      this.disableBody(true, true);
-      this.sleigh.setVisible(true).setFlipX(this.sleighDir > 0).setPosition(this.sleighDir < 0 ? a.x2 + 50 : a.x1 - 50, this.scene.level.groundY - SLEIGH_Y);
-      this.nextDrop = time + 500;
+      // Sleigh run: Santa fades away, then his sleigh crosses the arena, bombing it with presents.
+      this.state = 'vanish';
+      this.until = time + VANISH_MS;
+      this.contactDamage = 0;
+      this.setTexture('santa_call');
+      this.scene.tweens.add({ targets: this, alpha: 0, duration: VANISH_MS });
       sfx.bells(true);
     }
   }
 
+  private launchSleigh(time: number): void {
+    const a = this.scene.level.arena;
+    this.state = 'sleigh';
+    this.contactDamage = TUNING.santa.contact;
+    this.sleighDir = this.x > (a.x1 + a.x2) / 2 ? -1 : 1;
+    this.disableBody(true, true);
+    // The art has the reindeer on the right, so flip it when flying left to keep them in front.
+    this.sleigh.setVisible(true).setFlipX(this.sleighDir < 0).setPosition(this.sleighDir < 0 ? a.x2 + 50 : a.x1 - 50, this.scene.level.groundY - SLEIGH_Y);
+    this.nextDrop = time + 500;
+  }
+
   private throwPresents(): void {
     const p = this.scene.player;
-    const n = this.enraged ? 5 : 3;
+    const n = this.enraged ? 4 : 3;
     const dx = p.x - this.x;
     for (let i = 0; i < n; i++) {
       const spread = (i - (n - 1) / 2) * 30;
@@ -180,7 +193,7 @@ export class Santa extends Enemy {
           this.setTexture('santa_kneel');
           this.scene.santaShockwave(this.x, this.body.bottom);
           this.state = 'dizzy';
-          this.until = time + 1500 * (this.enraged ? 0.8 : 1);
+          this.until = time + 2000 * (this.enraged ? 0.8 : 1);
           this.scene.time.delayedCall(350, () => this.state === 'dizzy' && this.setTexture('santa_dizzy'));
         }
         break;
@@ -194,6 +207,10 @@ export class Santa extends Enemy {
         break;
       case 'call':
         if (time >= this.until) this.rest(time);
+        break;
+      case 'vanish':
+        this.setVelocityX(0);
+        if (time >= this.until) this.launchSleigh(time);
         break;
       case 'sleigh': {
         const a = this.scene.level.arena;
@@ -209,6 +226,7 @@ export class Santa extends Enemy {
           // drops back in from above, near where the sleigh left
           const x = this.sleighDir < 0 ? a.x1 + 70 : a.x2 - 60;
           this.enableBody(true, x, this.scene.level.groundY - 120, true, true);
+          this.setAlpha(1);
           this.setTexture('santa_slam');
           this.state = 'air';
           this.t0 = time;
@@ -223,7 +241,7 @@ export class Santa extends Enemy {
 
   private rest(time: number): void {
     this.state = 'idle';
-    this.until = time + (this.enraged ? 500 : 900);
+    this.until = time + (this.enraged ? 800 : 1300);
     this.setTexture('santa_idle');
     this.clearTint();
   }
@@ -233,6 +251,8 @@ export class Santa extends Enemy {
     this.state = 'dead';
     this.sleigh.setVisible(false);
     sfx.bells(false);
+    this.scene.tweens.killTweensOf(this);
+    this.setAlpha(1);
     this.clearTint();
     this.setVelocity(0, Math.max(0, this.body.velocity.y));
     this.setTexture('santa_ko');
