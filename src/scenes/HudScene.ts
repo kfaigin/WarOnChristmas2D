@@ -80,9 +80,9 @@ export class HudScene extends Phaser.Scene {
 
     // ranged power
     const power = GameState.save.powers[p.activePower];
-    this.powerIcon.setVisible(!!power).setTexture(power === 'grenade' ? 'pickup_muhindi' : 'pickup_menorah');
+    this.powerIcon.setVisible(!!power).setTexture(power === 'grenade' ? 'pickup_muhindi' : power === 'hammer' ? 'pickup_hammer' : 'pickup_menorah');
     const many = GameState.save.powers.length > 1 ? '  (Q SWITCH)' : '';
-    this.texts.power.setText(power ? `${power === 'grenade' ? 'CORN GRENADES' : 'CANDLES'}  K / R-CLICK${many}` : 'NO POWER YET');
+    this.texts.power.setText(power ? `${power === 'grenade' ? 'CORN GRENADES' : power === 'hammer' ? 'HAMMER & SICKLE' : 'CANDLES'}  K / R-CLICK${many}` : 'NO POWER YET');
     this.texts.power.setColor(power ? '#ffd43b' : '#868e96');
 
     // quota / collectibles / boss checklist

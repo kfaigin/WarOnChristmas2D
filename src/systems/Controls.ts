@@ -12,6 +12,9 @@ export class Controls {
   left = false;
   right = false;
   down = false;
+  /** Stick/arrow held up: boards escalators and elevators (it also jumps). */
+  up = false;
+  upPressed = false;
   jumpHeld = false;
   jumpPressed = false;
   punchPressed = false;
@@ -78,6 +81,9 @@ export class Controls {
     this.left = touch.x < -0.35 || k.A.isDown || k.LEFT.isDown || lx < -0.35 || btn(PAD.LEFT);
     this.right = touch.x > 0.35 || k.D.isDown || k.RIGHT.isDown || lx > 0.35 || btn(PAD.RIGHT);
     this.down = touch.y > 0.6 || k.S.isDown || k.DOWN.isDown || ly > 0.6 || btn(PAD.DOWN);
+    const up = touch.y < -0.6 || k.W.isDown || k.UP.isDown || ly < -0.6 || btn(PAD.UP);
+    this.upPressed = up && !this.up;
+    this.up = up;
     this.jumpHeld = touch.held.has('jump') || k.W.isDown || k.UP.isDown || k.SPACE.isDown || btn(PAD.A);
     this.jumpPressed = t.jump || J(k.W) || J(k.UP) || J(k.SPACE) || padJust(PAD.A);
     this.punchPressed = t.punch || J(k.J) || padJust(PAD.X) || padJust(PAD.B) || this.queuedPunch;

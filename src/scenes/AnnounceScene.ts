@@ -35,6 +35,12 @@ export const MUHINDI_INTRO: Announcement = {
   hint: IS_TOUCH ? 'Throw corn grenades: FIRE   Switch powers: SWITCH' : 'Throw corn grenades: K / Right-click / RT   Switch powers: Q / Y',
 };
 
+export const HAMMER_INTRO: Announcement = {
+  title: 'The Hammer and Sickle!',
+  body: 'Seize the means of destruction, comrade!\nThrow it and it flies back to you,\nsmashing everything on the way out AND on the way back.',
+  hint: IS_TOUCH ? 'Throw: FIRE   Switch powers: SWITCH' : 'Throw: K / Right-click / RT   Switch powers: Q / Y',
+};
+
 /** Freezes the paused Game scene behind a big message until any key, click, tap or gamepad button. */
 export class AnnounceScene extends Phaser.Scene {
   constructor() {

@@ -89,6 +89,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return this.isMonkey ? TUNING.monkey.damageMult : 1;
   }
 
+  /** On a mall escalator or in an elevator. */
+  get riding(): '' | 'escalator' | 'elevator' {
+    return this.scene.transit?.riding ?? '';
+  }
+
+  /** A kiosk hawker's grab: a little damage and held in place. Returns false if it didn't land. */
+  grab(ms: number, dmg: number, fromX: number): boolean {
+    const now = this.scene.time.now;
+    if (this.dead || this.victory || this.isMonkey || this.riding || now < this.invulnUntil) return false;
+    this.hurt(dmg, fromX, false);
+    this.hurtUntil = now + ms;
+    this.setVelocityX(0);
+    return true;
+  }
+
   get onGround(): boolean {
     return this.body.blocked.down || this.body.touching.down;
   }
@@ -133,7 +148,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   hurt(dmg: number, fromX: number, knockback = true): void {
     const now = this.scene.time.now;
-    if (this.dead || this.victory || this.isMonkey || now < this.invulnUntil) return;
+    if (this.dead || this.victory || this.isMonkey || now < this.invulnUntil || this.riding === 'elevator') return;
+    if (this.riding) knockback = false;
     this.health -= dmg;
     this.invulnUntil = now + TUNING.player.iframes;
     if (knockback) {
@@ -153,6 +169,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   respawn(x: number, y: number): void {
+    this.scene.transit?.release();
     if (this.isMonkey || this.sz !== 1) this.setScale(1 / ART);
     this.monkeyUntil = 0;
     this.meter = 0;
@@ -169,6 +186,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   /** Collapse in place (still falling under gravity) and fade out just before respawn. */
   die(fadeAfter: number): void {
+    this.scene.transit?.release();
     this.endSlide();
     this.dead = true;
     this.stomping = false;
@@ -182,6 +200,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   startVictory(): void {
+    this.scene.transit?.release();
     if (this.dead) return;
     if (this.monkeyUntil) this.endMonkey();
     this.victory = 'down';
@@ -226,6 +245,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     if (this.monkeyUntil && time >= this.monkeyUntil) this.endMonkey();
+    if (this.scene.transit?.update(c, time, delta)) {
+      this.setAlpha(time < this.invulnUntil && Math.floor(time / 80) % 2 ? 0.4 : 1);
+      if (c.switchPressed) this.scene.switchPower();
+      return;
+    }
     const prevX = this.feetX;
     const prevY = this.feetY;
     this.feetX = this.body.center.x;
@@ -318,12 +342,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // ranged power
     const power = GameState.save.powers[this.activePower];
     if (controllable && power && (c.firePressed || c.fireHeld) && time >= this.nextShot) {
-      this.nextShot = time + (power === 'grenade' ? TUNING.grenade.cooldown : TUNING.candle.cooldown);
+      this.nextShot = time + (power === 'grenade' ? TUNING.grenade.cooldown : power === 'hammer' ? 200 : TUNING.candle.cooldown);
       const aim = c.aim ?? new Phaser.Math.Vector2(this.facing, 0);
       if (Math.abs(aim.x) > 0.2) this.facing = Math.sign(aim.x);
       const fx = this.x + this.facing * 6 * this.sz;
       const fy = this.body.top + 9 * this.sz;
       if (power === 'grenade') this.scene.fireGrenade(fx, fy, aim, c.aimPoint);
+      else if (power === 'hammer') this.scene.fireHammer(fx, fy, aim);
       else this.scene.fireCandle(fx, fy, aim);
     }
     if (c.switchPressed) this.scene.switchPower();

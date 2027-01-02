@@ -27,6 +27,14 @@ const MISSIONS: Record<string, Mission> = {
     goal: 'Destroy Christmas in Town Square!',
     objectives: ['Destroy 80% of All Christmas Decorations', 'Find All 5 Collectibles', 'Defeat Maria Candy!'],
   },
+  mall: {
+    title: 'Mission 3: The Mall',
+    story:
+      'Three floors of consumerism, a food court and a fake-snow throne where Santa himself takes requests for more stuff. ' +
+      'The shoppers are fighting over parking spots and the staff are armed with cash. Time to close this place for the holidays.',
+    goal: 'Destroy Christmas at the Mall!',
+    objectives: ['Destroy 80% of All Christmas Decorations', 'Find All 5 Collectibles', 'Defeat Santa Claus!'],
+  },
 };
 
 /** Title card shown before each level; waits for any key, click or gamepad button. */
