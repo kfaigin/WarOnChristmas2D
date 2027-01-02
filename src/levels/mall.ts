@@ -174,6 +174,9 @@ export function buildMall(): LevelDef {
   // ---------- Meet Santa ----------
   stores.push({ key: 'store_santa', x: 3408, y: F1, w: W - 3408, h: F1 - CEIL, name: 'MEET SANTA', kind: 'santa', seed: seed++, door: 0 });
 
+  // North Pole arena: candy-cane ledges to dodge shockwaves and presents
+  for (const [x1, x2, y] of [[3475, 3560, F1 - 32], [3610, 3700, F1 - 62], [3750, 3835, F1 - 32]]) platforms.push({ x1, x2, y, kind: 'candy' });
+
   const checkpoints: CheckpointDef[] = [{ x: 80, y: F1 }, { x: 1450, y: F1 }, { x: 2070, y: F2 }, { x: 3320, y: F1 }];
 
   return {
@@ -210,8 +213,8 @@ export function buildMall(): LevelDef {
     wet,
     stampede: [
       { y: F1, x1: 2010, x2: 3400, doors: lane1.map((s) => s.x + s.door) },
-      { y: F2, x1: 1990, x2: 3400, doors: lane2.map((s) => s.x + s.door) },
-      { y: F3, x1: 2010, x2: 3400, doors: lane3.map((s) => s.x + s.door) },
+      { y: F2, x1: 1990, x2: 3400, doors: lane2.map((s) => s.x + s.door), wall: true },
+      { y: F3, x1: 2010, x2: 3400, doors: lane3.map((s) => s.x + s.door), wall: true },
     ],
     groundTex: ['tile_mallfloor', 'tile_mallbase'],
     checkpointTex: ['checkpoint_map_off', 'checkpoint_map_on'],

@@ -6,6 +6,8 @@ import { burst, chips } from '../systems/effects';
 import { sfx } from '../systems/sfx';
 
 const DIE_MS = 1600;
+/** Sleigh flight height above the arena floor: clear of the top candy-cane ledge. */
+const SLEIGH_Y = 124;
 
 type SantaState = 'dormant' | 'idle' | 'toss' | 'raise' | 'air' | 'dizzy' | 'call' | 'sleigh' | 'drop' | 'dead';
 type Attack = 'toss' | 'slam' | 'call' | 'sleigh';
@@ -123,7 +125,7 @@ export class Santa extends Enemy {
       this.state = 'sleigh';
       this.sleighDir = this.x > (a.x1 + a.x2) / 2 ? -1 : 1;
       this.disableBody(true, true);
-      this.sleigh.setVisible(true).setFlipX(this.sleighDir > 0).setPosition(this.sleighDir < 0 ? a.x2 + 50 : a.x1 - 50, this.scene.level.groundY - 92);
+      this.sleigh.setVisible(true).setFlipX(this.sleighDir > 0).setPosition(this.sleighDir < 0 ? a.x2 + 50 : a.x1 - 50, this.scene.level.groundY - SLEIGH_Y);
       this.nextDrop = time + 500;
       sfx.bells(true);
     }
@@ -196,7 +198,7 @@ export class Santa extends Enemy {
       case 'sleigh': {
         const a = this.scene.level.arena;
         this.sleigh.x += this.sleighDir * (this.enraged ? 190 : 150) * (this.scene.game.loop.delta / 1000);
-        this.sleigh.y = this.scene.level.groundY - 92 + Math.sin(time / 200) * 4;
+        this.sleigh.y = this.scene.level.groundY - SLEIGH_Y + Math.sin(time / 200) * 4;
         if (time >= this.nextDrop && this.sleigh.x > a.x1 + 20 && this.sleigh.x < a.x2 - 20) {
           this.nextDrop = time + 420 * fast;
           this.scene.throwPresent(this.sleigh.x, this.sleigh.y + 10, this.sleighDir * 20, 0, TUNING.santa.sleighPresent);

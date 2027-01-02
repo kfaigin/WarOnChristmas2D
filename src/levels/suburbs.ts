@@ -1,7 +1,7 @@
 import type { PropKind } from '../art/props';
 import { doorX } from '../art/scenery';
 
-export type PlatformKind = 'porch' | 'balcony' | 'roof' | 'hedge' | 'awning' | 'stone' | 'wood' | 'metal' | 'ice';
+export type PlatformKind = 'porch' | 'balcony' | 'roof' | 'hedge' | 'awning' | 'stone' | 'wood' | 'metal' | 'ice' | 'candy';
 
 export interface HouseDef {
   key: string;
@@ -70,7 +70,7 @@ export interface LevelDef {
   stores?: StoreDef[];
   wet?: WetDef[];
   /** Black Friday stampede lanes: shoppers charge left along floor y between x1 and x2; store doorways (x centres) are safe. */
-  stampede?: { y: number; x1: number; x2: number; doors: number[] }[];
+  stampede?: { y: number; x1: number; x2: number; doors: number[]; wall?: boolean }[];
   /** Tile keys for the ground top strip and fill. */
   groundTex?: [string, string];
   checkpointTex?: [string, string];

@@ -46,6 +46,7 @@ const PLATFORM_TEX: Record<string, [string, number]> = {
   wood: ['tile_wood', 6],
   metal: ['tile_metal', 5],
   ice: ['tile_iceplat', 6],
+  candy: ['tile_candy', 6],
 };
 
 const bodyRect = (b: Phaser.Physics.Arcade.Body) => new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height);
@@ -122,6 +123,7 @@ export class GameScene extends Phaser.Scene {
     this.stampeders = [];
     this.stampedeLane = undefined;
     this.stampedeSpawned = false;
+    this.stampedeMask = undefined;
 
     // backdrop
     this.add.image(GAME_W / 2, GAME_H / 2, 'sky').setDisplaySize(480, 270).setScrollFactor(0).setDepth(-20);
@@ -326,6 +328,7 @@ export class GameScene extends Phaser.Scene {
   private stampeders: Phaser.GameObjects.Image[] = [];
   private stampedeLane?: NonNullable<LevelDef['stampede']>[number];
   private stampedeSpawned = false;
+  private stampedeMask?: Phaser.GameObjects.Graphics;
   private safeText?: Phaser.GameObjects.Text;
 
   private get camTop(): number {
@@ -555,7 +558,6 @@ export class GameScene extends Phaser.Scene {
     this.time.addEvent({ delay: P.tickMs, repeat: ticks - 1, startAt: P.tickMs - 1, callback: () => this.enemyAttack(rect, P.cloud, x) });
   }
 
-  /** Black Friday: every so often a wave of shoppers charges down the 2nd-floor east wing. Store doorways are safe. */
   /** Black Friday: every so often a crowd of shoppers charges along a random east-wing floor; store doorways are safe. */
   private updateStampede(time: number, delta: number): void {
     const lanes = this.level.stampede;
@@ -576,11 +578,29 @@ export class GameScene extends Phaser.Scene {
         sfx.stampede();
         this.time.delayedCall(T.warnMs, () => {
           if (this.stampedeLane !== lane) return;
-          const x0 = Math.min(lane.x2 - 10, this.cameras.main.worldView.right + 20);
+          const view = this.cameras.main.worldView;
+          const offscreen = lane.x2 > view.right + 20;
+          // Upper floors end in a wall the crowd bursts out of; the ground floor has no wall, so they fade in there.
+          const fromWall = !offscreen && !!lane.wall;
+          const x0 = offscreen ? view.right + 20 : fromWall ? lane.x2 + 12 : lane.x2 - 14;
           // They pour into the last doorway on their way, rather than running into the end wall.
           const exit = Math.min(...lane.doors.filter((d) => d < x0 - 40), x0 - 40);
+          if (fromWall) {
+            this.stampedeMask = this.make.graphics({}, false);
+            this.stampedeMask.fillStyle(0xffffff).fillRect(lane.x1 - 400, lane.y - 60, lane.x2 - lane.x1 + 400, 64);
+          }
+          const mask = fromWall ? this.stampedeMask!.createGeometryMask() : undefined;
           for (let i = 0; i < T.count; i++) {
-            const img = this.add.image(x0 + i * 22 + Math.random() * 10, lane.y, `shopper${i % 4}`).setOrigin(0.5, 1).setScale(1 / ART).setDepth(21);
+            const img = this.add.image(x0 + i * 22 + Math.random() * 10, lane.y, `shopper${i % 4}`)
+              .setOrigin(0.5, 1)
+              .setScale(1 / ART)
+              .setFlipX(true)
+              .setDepth(21);
+            if (mask) img.setMask(mask);
+            else if (!offscreen) {
+              img.setAlpha(0);
+              this.tweens.add({ targets: img, alpha: 1, duration: 450, delay: i * 90 });
+            }
             img.setData('v', T.speed * (0.9 + Math.random() * 0.25)).setData('exit', exit);
             this.stampeders.push(img);
           }
@@ -600,6 +620,8 @@ export class GameScene extends Phaser.Scene {
     if (this.stampedeSpawned && !this.stampeders.length) {
       this.stampedeLane = undefined;
       this.safeText.setVisible(false);
+      this.stampedeMask?.destroy();
+      this.stampedeMask = undefined;
       return;
     }
     const dt = Math.min(delta, 50) / 1000;
