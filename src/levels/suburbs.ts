@@ -15,11 +15,22 @@ export interface HouseDef {
 export interface PlatformDef { x1: number; x2: number; y: number; kind: PlatformKind }
 export interface PropDef { id: string; kind: PropKind; x: number; y: number; reveals?: string; scale?: number }
 export interface ElfDef { x: number; y: number; minX: number; maxX: number; scale: number; variant: number; dancer?: boolean }
-export interface PickupDef { id: string; type: 'menorah' | 'muhindi' | 'health' | 'meter'; x: number; y: number; hidden?: boolean }
-export interface MobDef { type: 'fairy' | 'tree'; x: number; y: number; minX: number; maxX: number; scale: number }
+export interface PickupDef { id: string; type: 'menorah' | 'muhindi' | 'hammer' | 'health' | 'meter'; x: number; y: number; hidden?: boolean }
+export type MobType = 'fairy' | 'tree' | 'worker' | 'perfume' | 'phone' | 'cop' | 'hawker';
+export interface MobDef { type: MobType; x: number; y: number; minX: number; maxX: number; scale: number }
 /** Code-drawn town-square building facade, bottom-left anchored on the ground. */
 export interface BuildingDef { key: string; kind: 'shop' | 'cafe' | 'diner' | 'hall' | 'bandstand' | 'playground' | 'rink'; x: number; w: number; h: number; floors: number[]; sign?: string; seed: number; style?: 'gable' | 'side' | 'dutch' | 'mansard'; ledge?: number }
 export interface CheckpointDef { x: number; y: number }
+/** Mall escalator: a straight moving stair from (xb, yb) on the lower floor to (xt, yt) on the upper one. */
+export interface EscalatorDef { xb: number; yb: number; xt: number; yt: number; up: boolean }
+/** Mall elevator: a glass cab at x that loops through `floors` (surface y, lowest first) and back. */
+export interface ElevatorDef { x: number; floors: number[]; phase: number }
+/** A solid rectangle (mall floor slabs, walls, ceiling). */
+export interface BlockDef { x1: number; x2: number; y1: number; y2: number; kind: 'slab' | 'wall' | 'ceiling' }
+/** A code-drawn mall storefront standing on floor surface y. */
+export interface StoreDef { key: string; x: number; y: number; w: number; h: number; name: string; kind: 'clothing' | 'toys' | 'music' | 'jewelry' | 'swim' | 'house' | 'books' | 'food' | 'backroom' | 'closed' | 'santa' | 'court'; seed: number; door: number }
+/** Slippery wet-floor stretch on surface y. */
+export interface WetDef { x1: number; x2: number; y: number }
 /** A playground slide: a quadratic curve from (x0, y0) high on the left, bent toward (cx, cy), down to (x1, y1). */
 export interface SlideDef { x0: number; y0: number; cx: number; cy: number; x1: number; y1: number }
 
@@ -40,7 +51,7 @@ export interface LevelDef {
   checkpoints: CheckpointDef[];
   start: { x: number; y: number };
   arena: { x1: number; x2: number; triggerX: number; bossX: number };
-  boss: 'beacon' | 'maria';
+  boss: 'beacon' | 'maria' | 'santa';
   bossName: string;
   /** Title-card text shown, frozen, when the arena gate shuts. */
   bossIntro: string;
@@ -51,6 +62,18 @@ export interface LevelDef {
   buildings: BuildingDef[];
   mobs: MobDef[];
   next?: string;
+  /** Mall: the camera's top edge (the view is then fixed vertically). */
+  camTop?: number;
+  blocks?: BlockDef[];
+  escalators?: EscalatorDef[];
+  elevators?: ElevatorDef[];
+  stores?: StoreDef[];
+  wet?: WetDef[];
+  /** Black Friday stampede lane: shoppers charge left along floor y between x1 and x2; store doorways are safe. */
+  stampede?: { y: number; x1: number; x2: number; safe: [number, number][] };
+  /** Tile keys for the ground top strip and fill. */
+  groundTex?: [string, string];
+  checkpointTex?: [string, string];
 }
 
 const G = 368;

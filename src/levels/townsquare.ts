@@ -202,6 +202,7 @@ export function buildTownSquare(): LevelDef {
     start: { x: 80, y: G - 20 },
     arena: { x1: a1, x2: width, triggerX: a1 + 70, bossX: a1 + 400 },
     boss: 'maria',
+    next: 'mall',
     bossName: 'MARIA CANDY',
     bossIntro: "It's everyone's favorite holiday diva: Maria Candy!\nIf her power-notes don't get you, her stage dives just might!",
     skyline: 'skyline_town',

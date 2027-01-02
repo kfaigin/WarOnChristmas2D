@@ -1,4 +1,4 @@
-export type PowerId = 'menorah' | 'grenade';
+export type PowerId = 'menorah' | 'grenade' | 'hammer';
 
 export interface SaveData {
   unlockedLevel: number;

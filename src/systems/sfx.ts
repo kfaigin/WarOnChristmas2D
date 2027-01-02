@@ -155,6 +155,8 @@ function noise(dur: number, vol: number): void {
   src.start();
 }
 
+let muzakTimer = 0;
+
 export const sfx = {
   unlock: () => [deathUrl, ...crashUrls, ...glassUrls, ...candleUrls, ...wreathUrls, ...elfDieUrls, ...hurtUrls, ...mariaVoiceUrls, ...mariaHighUrls, screamUrl, explosionUrl, bellsUrl, screenChangeUrl, havaNagilaUrl, gateSlamUrl, beaconIntroUrl, mariaIntroUrl, venisonUrl, secularUrl].forEach((u) => void preload(u)),
   death: () => sample(deathUrl, 0.9),
@@ -235,5 +237,33 @@ export const sfx = {
   icicle: () => tone(2400, 0.12, 'triangle', 0.04, -1200),
   slam: () => tone(60, 0.5, 'square', 0.09, -30),
   mariaScream: () => tone(900, 1.2, 'sawtooth', 0.06, -600),
+  ding: () => [1319, 1047].forEach((f, i) => tone(f, 0.35, 'sine', 0.05, 0, i * 0.25)),
+  /** Elevator muzak: a soft bossa-ish Jingle Bells loop while riding. */
+  muzak: (on: boolean) => {
+    if (muzakTimer) clearInterval(muzakTimer);
+    muzakTimer = 0;
+    if (!on || muted) return;
+    const tune = [659, 659, 659, 0, 659, 659, 659, 0, 659, 784, 523, 587, 659, 0, 0, 0, 698, 698, 698, 698, 698, 659, 659, 659, 659, 587, 587, 659, 587, 0, 784, 0];
+    let i = 0;
+    const step = () => {
+      const f = tune[i++ % tune.length];
+      if (f) {
+        tone(f, 0.22, 'sine', 0.03);
+        tone(f / 2, 0.22, 'triangle', 0.015);
+      }
+    };
+    step();
+    muzakTimer = window.setInterval(step, 190);
+  },
+  phoneHop: () => [1760, 1568].forEach((f, i) => tone(f, 0.06, 'square', 0.025, 0, i * 0.07)),
+  segway: () => tone(180, 0.6, 'sawtooth', 0.04, 260),
+  billThrow: () => tone(900, 0.12, 'triangle', 0.03, -400),
+  spray: () => noise(0.35, 0.05),
+  hammerThrow: () => tone(300, 0.25, 'sawtooth', 0.04, 200),
+  hammerCatch: () => tone(600, 0.08, 'square', 0.04, 200),
+  stampede: () => {
+    noise(1.2, 0.08);
+    tone(70, 1.2, 'sawtooth', 0.06, -20);
+  },
   clear: () => [523, 659, 784, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'square', 0.05, 0, i * 0.12)),
 };

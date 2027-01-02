@@ -17,7 +17,15 @@ export type PropKind =
   | 'shopwin'
   | 'nativity'
   | 'inflatable'
-  | 'civictree';
+  | 'civictree'
+  | 'ornament'
+  | 'snowflake'
+  | 'salebanner'
+  | 'displaytree'
+  | 'giftwrap'
+  | 'bigsnowman'
+  | 'fountain'
+  | 'wetsign';
 
 export type PropSize = 'small' | 'medium' | 'large' | 'huge';
 
@@ -37,6 +45,14 @@ export const PROP_SIZE: Record<PropKind, PropSize> = {
   nativity: 'medium',
   inflatable: 'large',
   civictree: 'huge',
+  ornament: 'small',
+  snowflake: 'small',
+  salebanner: 'small',
+  displaytree: 'medium',
+  giftwrap: 'medium',
+  bigsnowman: 'large',
+  fountain: 'large',
+  wetsign: 'small',
 };
 
 type Ctx = CanvasRenderingContext2D;

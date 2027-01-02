@@ -77,6 +77,15 @@ export const TUNING = {
   elf: { minHealth: 30, maxHealth: 60, contact: 5, swipe: 10, speed: 32, cane: 8, caneSpeed: 150, caneRange: 170, caneCooldown: 2400 },
   beacon: { stompImmuneMs: 1600, health: 360, contact: 12, charge: 20, beam: 14, chargeSpeed: 250, flySpeed: 130, flyMs: 3200 },
   reindeer: { health: 20, contact: 10, speed: 150, flySpeed: 90, lifeMs: 8000 },
+  worker: { health: 35, contact: 6, bill: 8, billSpeed: 170, range: 190, cooldown: 2200, speed: 28 },
+  perfume: { health: 25, contact: 5, cloud: 6, tickMs: 350, range: 50, cooldown: 2600 },
+  phone: { health: 20, contact: 10, hopSpeed: 95, hopVel: 230 },
+  cop: { health: 80, contact: 8, charge: 18, speed: 30, range: 200, chargeSpeed: 230 },
+  hawker: { health: 40, contact: 4, grab: 6, range: 110, leash: 90, speed: 70, holdMs: 900, cooldown: 2500 },
+  hammer: { damage: 25, speed: 320, range: 220, returnSpeed: 380, spin: 0.03 },
+  escalator: { belt: 50, walk: 90 },
+  elevator: { speed: 55, stopMs: 1500, doorMs: 250 },
+  stampede: { damage: 15, speed: 190, everyMs: 20000, warnMs: 2200, count: 9 },
 };
 
 export const COLORS = {
