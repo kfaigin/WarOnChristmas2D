@@ -14,6 +14,7 @@ import { Elf } from '../objects/Elf';
 import { Reindeer } from '../objects/Reindeer';
 import { Beacon } from '../objects/Beacon';
 import { MariaCandy } from '../objects/MariaCandy';
+import { Santa } from '../objects/Santa';
 import { Fairy } from '../objects/Fairy';
 import { WalkingTree } from '../objects/WalkingTree';
 import { Controls } from '../systems/Controls';
@@ -53,7 +54,7 @@ export class GameScene extends Phaser.Scene {
   level!: LevelDef;
   player!: Player;
   controls!: Controls;
-  boss!: Beacon | MariaCandy;
+  boss!: Beacon | MariaCandy | Santa;
   levelId = 'suburbs';
   private grenades!: Phaser.Physics.Arcade.Group;
   decorations: Decoration[] = [];
@@ -227,8 +228,9 @@ export class GameScene extends Phaser.Scene {
     this.player = new Player(this, L.start.x, L.start.y);
     for (const def of L.elves) this.enemies.push(new Elf(this, def));
     for (const def of L.mobs) this.enemies.push(makeMallMob(this, def) ?? (def.type === 'fairy' ? new Fairy(this, def) : new WalkingTree(this, def)));
-    this.boss = L.boss === 'maria' ? new MariaCandy(this, L.arena.bossX, G - 22) : new Beacon(this, L.arena.bossX, G - 22);
-    if (L.boss === 'santa') this.boss.disableBody(true, true);
+    this.boss = L.boss === 'maria' ? new MariaCandy(this, L.arena.bossX, G - 22)
+      : L.boss === 'santa' ? new Santa(this, L.arena.bossX, G - 28)
+      : new Beacon(this, L.arena.bossX, G - 22);
     this.gate = this.physics.add.staticImage(L.arena.x1 + 6, G - 48, 'gate').setDepth(9).setScale(1 / SCENERY_RES).refreshBody();
     this.arenaLocked = true;
     this.lockToastAt = 0;
@@ -253,7 +255,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.shots, this.solids, (s) => s.destroy());
     // Checked in the physics step too: fast icicles would otherwise hit the ground before the player's head.
     this.physics.add.overlap(this.enemyShots, this.player, (_p, s) => this.shotHitsPlayer(s as Phaser.Physics.Arcade.Image));
-    this.physics.add.collider(this.enemyShots, this.solids, (s) => s.destroy());
+    this.physics.add.collider(this.enemyShots, this.solids, (s) => this.enemyShotLanded(s as Phaser.Physics.Arcade.Image));
     this.physics.add.collider(this.grenades, this.solids, (g) => this.explodeGrenade(g as Phaser.Physics.Arcade.Image));
     this.physics.add.collider(this.grenades, this.oneWays, (g) => this.explodeGrenade(g as Phaser.Physics.Arcade.Image));
 
@@ -670,15 +672,64 @@ export class GameScene extends Phaser.Scene {
     return L.platforms.some((p) => p.kind === 'ice' && Math.abs(body.bottom - p.y) <= 2 && cx >= p.x1 && cx <= p.x2);
   }
 
+  /** An enemy projectile hits the ground; Santa's presents blow up. */
+  private enemyShotLanded(s: Phaser.Physics.Arcade.Image): void {
+    if (!s.active) return;
+    if (s.getData('boom')) {
+      const { x, y } = s;
+      burst(this, x, y, 0.9);
+      chips(this, x, y, [0xe03131, 0x2f9e44, 0xffd43b, 0xffffff]);
+      sfx.grenade();
+      s.destroy();
+      this.enemyAttack(new Phaser.Geom.Rectangle(x - 18, y - 22, 36, 30), TUNING.santa.boom, x);
+      return;
+    }
+    s.destroy();
+  }
+
+  /** Santa's exploding present: lobbed, or dropped from the sleigh. */
+  throwPresent(x: number, y: number, vx: number, vy: number, dmg = TUNING.santa.present): void {
+    const s = this.enemyShots.create(x, y, 'shot_present') as Phaser.Physics.Arcade.Image;
+    s.setScale(1 / ART).setDepth(18).setData('born', this.time.now).setData('dmg', dmg).setData('boom', true);
+    (s.body as Phaser.Physics.Arcade.Body).setSize(7 * ART, 7 * ART);
+    s.setVelocity(vx, vy);
+  }
+
+  /** Santa's sack slam: a ground shockwave either side of him. */
+  santaShockwave(x: number, y: number): void {
+    this.cameras.main.shake(250, 0.008);
+    sfx.slam();
+    for (const d of [-1, 1]) {
+      for (let i = 0; i < 5; i++) this.time.delayedCall(i * 60, () => this.stompDust(x + d * (12 + i * 14), y));
+    }
+    this.enemyAttack(new Phaser.Geom.Rectangle(x - 80, y - 12, 160, 12), TUNING.santa.slam, x);
+  }
+
+  /** Santa calls in elves and sugarplum fairies from the arena edges. */
+  spawnSantaHelpers(elves: number, fairies: number): void {
+    this.spawnBackupElves(elves, false);
+    const a = this.level.arena;
+    for (let i = 0; i < fairies; i++) {
+      this.time.delayedCall(300 + i * 500, () => {
+        if (!this.bossActive || !this.boss.alive) return;
+        const x = i % 2 ? a.x1 + 50 : a.x2 - 40;
+        const f = new Fairy(this, { type: 'fairy', x, y: this.level.groundY - 55, minX: a.x1 + 30, maxX: a.x2 - 20, scale: 1 });
+        f.summoned = true;
+        burst(this, x, f.y, 0.4);
+        this.enemies.push(f);
+      });
+    }
+  }
+
   /** Maria's backup-dancer elves cartwheel in from the arena edges. */
-  spawnBackupElves(n: number): void {
+  spawnBackupElves(n: number, dancer = true): void {
     const a = this.level.arena;
     for (let i = 0; i < n; i++) {
       this.time.delayedCall(i * 400, () => {
         if (!this.bossActive || !this.boss.alive) return;
         const left = i % 2 === 0;
         const x = left ? a.x1 + 40 : a.x2 - 30;
-        const e = new Elf(this, { x, y: this.level.groundY - 60, minX: a.x1 + 30, maxX: a.x2 - 20, scale: 1, variant: i % 3, dancer: true });
+        const e = new Elf(this, { x, y: this.level.groundY - 60, minX: a.x1 + 30, maxX: a.x2 - 20, scale: 1, variant: i % 3, dancer });
         e.summoned = true;
         burst(this, x, this.level.groundY - 40, 0.4);
         this.physics.add.collider(e, this.solids);
@@ -731,7 +782,8 @@ export class GameScene extends Phaser.Scene {
   private shotHitsPlayer(s: Phaser.Physics.Arcade.Image): void {
     if (!s.active || this.player.dead) return;
     this.player.hurt((s.getData('dmg') as number | undefined) ?? TUNING.elf.cane, s.x);
-    s.destroy();
+    if (s.getData('boom')) this.enemyShotLanded(s);
+    else s.destroy();
   }
 
   private updateShots(time: number): void {
@@ -960,8 +1012,7 @@ export class GameScene extends Phaser.Scene {
 
   /** The arena gate stays shut until the decor quota and every collectible are done. */
   private updateArenaLock(time: number): void {
-    const onBreak = this.level.boss === 'santa';
-    const locked = this.missingGoals().length > 0 || onBreak;
+    const locked = this.missingGoals().length > 0;
     if (locked !== this.arenaLocked) {
       this.arenaLocked = locked;
       if (locked) this.gate.enableBody(false, 0, 0, true, true);
@@ -981,8 +1032,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (time >= this.lockToastAt) {
       this.lockToastAt = time + 3000;
-      const need = this.missingGoals();
-      this.events.emit('toast', need.length ? `ARENA LOCKED! STILL NEEDED: ${need.join(' + ')}` : "SANTA'S ON HIS LUNCH BREAK. BACK SOON!", '#ff8787', 3000);
+      this.events.emit('toast', `ARENA LOCKED! STILL NEEDED: ${this.missingGoals().join(' + ')}`, '#ff8787', 3000);
     }
   }
 

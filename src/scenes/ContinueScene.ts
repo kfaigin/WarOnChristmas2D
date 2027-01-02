@@ -43,7 +43,7 @@ export class ContinueScene extends Phaser.Scene {
       label(this, 480, 250, `NEXT: ${LEVEL_NAMES[next]}`, 16, '#ffd43b');
       items.push({ label: `PLAY ${LEVEL_NAMES[next]}`, action: () => this.scene.start('Mission', { level: next }) });
     } else if (!next) {
-      label(this, 480, 250, 'NEXT: THE SHOPPING MALL', 16, '#ffd43b');
+      label(this, 480, 250, 'NEXT: CHURCH STREET', 16, '#ffd43b');
       label(this, 480, 280, 'Under construction. Coming in a future build.', 8, '#adb5bd');
     }
     for (const lid of LEVEL_IDS) {
