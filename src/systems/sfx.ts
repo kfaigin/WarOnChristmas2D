@@ -237,6 +237,18 @@ export const sfx = {
   icicle: () => tone(2400, 0.12, 'triangle', 0.04, -1200),
   slam: () => tone(60, 0.5, 'square', 0.09, -30),
   mariaScream: () => tone(900, 1.2, 'sawtooth', 0.06, -600),
+  hoho: () => [0, 0.32, 0.64].forEach((d) => tone(150, 0.26, 'sawtooth', 0.06, -40, d)),
+  santaDown: () => tone(220, 1.2, 'sawtooth', 0.07, -160),
+  santaIntro: (on: boolean) => {
+    if (on) [0, 0.32, 0.64].forEach((d) => tone(150, 0.26, 'sawtooth', 0.06, -40, d));
+  },
+  /** Placeholder victory: sleigh bells and a jingle; returns its length in seconds. */
+  santaVictory: (): number => {
+    setLoop(bellsUrl, true, 0.5);
+    [523, 523, 523, 0, 523, 523, 523, 0, 523, 659, 392, 440, 523].forEach((f, i) => f && tone(f, 0.25, 'square', 0.04, 0, i * 0.22));
+    window.setTimeout(() => setLoop(bellsUrl, false, 0.5), 3200);
+    return 3.2;
+  },
   ding: () => [1319, 1047].forEach((f, i) => tone(f, 0.35, 'sine', 0.05, 0, i * 0.25)),
   /** Elevator muzak: a soft bossa-ish Jingle Bells loop while riding. */
   muzak: (on: boolean) => {
