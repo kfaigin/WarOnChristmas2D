@@ -69,8 +69,8 @@ export interface LevelDef {
   elevators?: ElevatorDef[];
   stores?: StoreDef[];
   wet?: WetDef[];
-  /** Black Friday stampede lane: shoppers charge left along floor y between x1 and x2; store doorways are safe. */
-  stampede?: { y: number; x1: number; x2: number; safe: [number, number][] };
+  /** Black Friday stampede lanes: shoppers charge left along floor y between x1 and x2; store doorways (x centres) are safe. */
+  stampede?: { y: number; x1: number; x2: number; doors: number[] }[];
   /** Tile keys for the ground top strip and fill. */
   groundTex?: [string, string];
   checkpointTex?: [string, string];
