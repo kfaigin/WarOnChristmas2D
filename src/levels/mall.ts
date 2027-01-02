@@ -132,19 +132,23 @@ export function buildMall(): LevelDef {
   mob('phone', 1600, F1, 1520, 1860);
 
   // ---------- east wing ----------
-  store('The Gap Year', 'clothing', 2030, F1, 150);
-  store('Tome Depot', 'books', 2220, F1, 150);
-  store('Foot Lacker', 'clothing', 3000, F1, 150);
-  const lane = [
+  const lane1 = [
+    store('The Gap Year', 'clothing', 2030, F1, 150),
+    store('Tome Depot', 'books', 2220, F1, 150),
+    store('Foot Lacker', 'clothing', 3000, F1, 150),
+  ];
+  const lane2 = [
     store('Toys "R" Used', 'toys', 2010, F2, 140),
     store('Sam Goodbye Records', 'music', 2290, F2, 150),
     store('Hot Topical', 'clothing', 2560, F2, 140),
     store("Claire's Bears", 'jewelry', 2840, F2, 140),
     store('Suit Yourself', 'swim', 3120, F2, 150),
   ];
-  store("Victoria's Secret Santa", 'clothing', 2250, F3, 170);
-  store('Crate & Parrot', 'house', 2500, F3, 160);
-  store('Hallmarked Down', 'books', 3150, F3, 160);
+  const lane3 = [
+    store("Victoria's Secret Santa", 'clothing', 2250, F3, 170),
+    store('Crate & Parrot', 'house', 2500, F3, 160),
+    store('Hallmarked Down', 'books', 3150, F3, 160),
+  ];
 
   prop('fountain', 2640, F1, 'mall_m2');
   pickups.push({ id: 'mall_m2', type: 'meter', x: 2640, y: F1 - 12, hidden: true });
@@ -204,7 +208,11 @@ export function buildMall(): LevelDef {
     elevators,
     stores,
     wet,
-    stampede: { y: F2, x1: 1990, x2: 3400, safe: lane.map((s) => [s.x + s.door - 9, s.x + s.door + 9] as [number, number]) },
+    stampede: [
+      { y: F1, x1: 2010, x2: 3400, doors: lane1.map((s) => s.x + s.door) },
+      { y: F2, x1: 1990, x2: 3400, doors: lane2.map((s) => s.x + s.door) },
+      { y: F3, x1: 2010, x2: 3400, doors: lane3.map((s) => s.x + s.door) },
+    ],
     groundTex: ['tile_mallfloor', 'tile_mallbase'],
     checkpointTex: ['checkpoint_map_off', 'checkpoint_map_on'],
   };

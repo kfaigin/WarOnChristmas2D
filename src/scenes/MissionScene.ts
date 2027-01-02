@@ -8,6 +8,8 @@ interface Mission {
   story: string;
   goal: string;
   objectives: string[];
+  /** Extra how-to line under the objectives. */
+  tip?: string;
 }
 
 const MISSIONS: Record<string, Mission> = {
@@ -34,6 +36,11 @@ const MISSIONS: Record<string, Mission> = {
       'The shoppers are fighting over parking spots and the staff are armed with cash. Time to close this place for the holidays.',
     goal: 'Destroy Christmas at the Mall!',
     objectives: ['Destroy 80% of All Christmas Decorations', 'Find All 5 Collectibles', 'Defeat Santa Claus!'],
+    tip: IS_TOUCH
+      ? 'Changing floors: push UP at the foot of an escalator or at an open elevator, or DOWN at the top of an escalator.\n' +
+        'Push LEFT or RIGHT to step out of an elevator when its doors open. You can\'t jump between floors.'
+      : 'Changing floors: press W or Up at the foot of an escalator or at an open elevator, S or Down at the top of one.\n' +
+        'Press A/D or Left/Right to step out of an elevator when its doors open. You can\'t jump between floors.',
   },
 };
 
@@ -59,7 +66,8 @@ export class MissionScene extends Phaser.Scene {
     label(this, 480, 360, m.objectives.map((o) => `- ${o}`).join('\n'), 12, '#ffffff')
       .setAlign('left')
       .setLineSpacing(8);
-    const prompt = label(this, 480, 465, IS_TOUCH ? '<Tap to continue>' : '<Press any key to continue>', 10, '#ffffff');
+    if (m.tip) label(this, 480, 436, m.tip, 10, '#8ce99a').setLineSpacing(4);
+    const prompt = label(this, 480, m.tip ? 488 : 465, IS_TOUCH ? '<Tap to continue>' : '<Press any key to continue>', 10, '#ffffff');
     this.tweens.add({ targets: prompt, alpha: 0.3, duration: 600, yoyo: true, repeat: -1 });
 
     let done = false;

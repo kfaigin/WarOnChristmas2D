@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ART, GAME_H, GAME_W, SCENERY_RES, TUNING, ZOOM } from '../config';
+import { ART, GAME_H, GAME_W, SCENERY_RES, TUNING, ZOOM, FONT } from '../config';
 import { generateHouse, HOUSE_STYLES } from '../art/scenery';
 import { addSkaters, generateBuilding } from '../art/town';
 import { generateMallArt } from '../art/mall';
@@ -120,6 +120,8 @@ export class GameScene extends Phaser.Scene {
     this.hammerShot = undefined;
     this.nextStampede = 0;
     this.stampeders = [];
+    this.stampedeLane = undefined;
+    this.stampedeSpawned = false;
 
     // backdrop
     this.add.image(GAME_W / 2, GAME_H / 2, 'sky').setDisplaySize(480, 270).setScrollFactor(0).setDepth(-20);
@@ -322,6 +324,9 @@ export class GameScene extends Phaser.Scene {
   private hammerShot?: { img: Phaser.GameObjects.Image; dx: number; dy: number; dist: number; back: boolean; born: number; hitOut: Set<object>; hitBack: Set<object> };
   private nextStampede = 0;
   private stampeders: Phaser.GameObjects.Image[] = [];
+  private stampedeLane?: NonNullable<LevelDef['stampede']>[number];
+  private stampedeSpawned = false;
+  private safeText?: Phaser.GameObjects.Text;
 
   private get camTop(): number {
     return this.level.camTop ?? 0;
@@ -551,38 +556,63 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Black Friday: every so often a wave of shoppers charges down the 2nd-floor east wing. Store doorways are safe. */
+  /** Black Friday: every so often a crowd of shoppers charges along a random east-wing floor; store doorways are safe. */
   private updateStampede(time: number, delta: number): void {
-    const S = this.level.stampede;
-    if (!S) return;
+    const lanes = this.level.stampede;
+    if (!lanes?.length) return;
     const T = TUNING.stampede;
     const p = this.player;
-    const onLane = !p.dead && !p.riding && Math.abs(p.body.bottom - S.y) < 4 && p.x > S.x1 && p.x < S.x2;
-    if (onLane && !this.bossActive && this.stampeders.length === 0) {
+    const px = p.body.center.x;
+    const inWing = !p.dead && !p.riding && lanes.some((l) => Math.abs(p.body.bottom - l.y) < 4 && px > l.x1 && px < l.x2);
+    if (inWing && !this.bossActive && !this.stampedeLane) {
       if (!this.nextStampede) this.nextStampede = time + 3000;
       if (time >= this.nextStampede) {
         this.nextStampede = time + T.everyMs;
-        this.events.emit('toast', 'BLACK FRIDAY STAMPEDE!\nDUCK INTO A STORE DOORWAY!', '#ff6b6b', T.warnMs);
+        const lane = Phaser.Utils.Array.GetRandom(lanes);
+        this.stampedeLane = lane;
+        this.stampedeSpawned = false;
+        const floor = 1 + [...lanes].sort((a, b) => b.y - a.y).indexOf(lane);
+        this.events.emit('toast', `BLACK FRIDAY STAMPEDE ON FLOOR ${floor}!\nDUCK INTO A STORE DOORWAY!`, '#ff6b6b', T.warnMs);
         sfx.stampede();
         this.time.delayedCall(T.warnMs, () => {
-          const cam = this.cameras.main;
-          const x0 = Math.min(S.x2 - 10, cam.worldView.right + 20);
+          if (this.stampedeLane !== lane) return;
+          const x0 = Math.min(lane.x2 - 10, this.cameras.main.worldView.right + 20);
+          // They pour into the last doorway on their way, rather than running into the end wall.
+          const exit = Math.min(...lane.doors.filter((d) => d < x0 - 40), x0 - 40);
           for (let i = 0; i < T.count; i++) {
-            const img = this.add.image(x0 + i * 22 + Math.random() * 10, S.y, `shopper${i % 4}`).setOrigin(0.5, 1).setScale(1 / ART).setDepth(16);
-            img.setData('v', T.speed * (0.9 + Math.random() * 0.25));
+            const img = this.add.image(x0 + i * 22 + Math.random() * 10, lane.y, `shopper${i % 4}`).setOrigin(0.5, 1).setScale(1 / ART).setDepth(21);
+            img.setData('v', T.speed * (0.9 + Math.random() * 0.25)).setData('exit', exit);
             this.stampeders.push(img);
           }
+          this.stampedeSpawned = true;
         });
       }
     }
-    if (!this.stampeders.length) return;
+    const lane = this.stampedeLane;
+    const onLane = !!lane && !p.dead && !p.riding && Math.abs(p.body.bottom - lane.y) < 4;
+    const safe = onLane && lane!.doors.some((d) => Math.abs(px - d) <= 10);
+    if (!this.safeText) {
+      this.safeText = this.add.text(0, 0, 'SAFE!', { fontFamily: FONT, fontSize: '24px', color: '#8ce99a', stroke: '#000000', strokeThickness: 5 })
+        .setOrigin(0.5, 1).setScale(0.25).setDepth(30);
+    }
+    this.safeText.setVisible(safe).setPosition(px, p.body.top - 3);
+    if (!lane) return;
+    if (this.stampedeSpawned && !this.stampeders.length) {
+      this.stampedeLane = undefined;
+      this.safeText.setVisible(false);
+      return;
+    }
     const dt = Math.min(delta, 50) / 1000;
-    const pr = p.dead ? null : bodyRect(p.body);
-    const safe = S.safe.some(([a, b]) => p.x >= a && p.x <= b);
+    const pr = bodyRect(p.body);
     for (const img of this.stampeders) {
+      if (img.getData('gone')) continue;
       img.x -= (img.getData('v') as number) * dt;
-      img.y = S.y - Math.abs(Math.sin(time / 90 + img.x)) * 2;
-      if (pr && !safe && !p.riding && Phaser.Geom.Intersects.RectangleToRectangle(pr, new Phaser.Geom.Rectangle(img.x - 4, S.y - 20, 8, 20))) p.hurt(T.damage, img.x + 10);
-      if (img.x < S.x1 - 30) img.destroy();
+      img.y = lane.y - Math.abs(Math.sin(time / 90 + img.x)) * 2;
+      if (onLane && !safe && Phaser.Geom.Intersects.RectangleToRectangle(pr, new Phaser.Geom.Rectangle(img.x - 4, lane.y - 20, 8, 20))) p.hurt(T.damage, img.x + 10);
+      if (img.x <= (img.getData('exit') as number)) {
+        img.setData('gone', true);
+        this.tweens.add({ targets: img, alpha: 0, scale: img.scale * 0.8, y: img.y - 2, duration: 220, onComplete: () => img.destroy() });
+      }
     }
     this.stampeders = this.stampeders.filter((i) => i.active);
   }

@@ -371,46 +371,139 @@ export function generateMallArt(scene: Phaser.Scene, L: LevelDef): void {
     }, SCENERY_RES);
   }
   // props and checkpoints are painted-image sized: ART px per unit
+  /** A two-tier wishing fountain dressed for Christmas: garland, lights, a bow and a little tree on top. */
   const fountain = (broken: boolean) => ({ ctx }: { ctx: Ctx }) => {
+    const W = 52;
+    const H = 44;
+    // lower basin
+    ctx.fillStyle = '#868e96';
+    ctx.fillRect(2, H - 12, W - 4, 12);
     ctx.fillStyle = '#adb5bd';
     ctx.beginPath();
-    ctx.ellipse(15, 13, 14, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(W / 2, H - 12, W / 2 - 1, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#868e96';
-    ctx.fillRect(1, 10, 28, 6);
     ctx.fillStyle = broken ? '#5c5f66' : '#4dabf7';
     ctx.beginPath();
-    ctx.ellipse(15, 10, 13, 2.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(W / 2, H - 12, W / 2 - 3.5, 2.4, 0, 0, Math.PI * 2);
     ctx.fill();
     if (!broken) {
-      ctx.fillStyle = '#ced4da';
-      ctx.fillRect(13.5, 2, 3, 8);
-      ctx.strokeStyle = 'rgba(165,216,255,0.9)';
-      ctx.lineWidth = 0.8;
-      for (const d of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(15, 2);
-        ctx.quadraticCurveTo(15 + d * 6, -1, 15 + d * 9, 9);
-        ctx.stroke();
-      }
       ctx.fillStyle = '#e8590c';
-      for (const x of [7, 11, 19, 23]) ctx.fillRect(x, 9.5, 1.2, 0.8);
+      for (const x of [10, 16, 33, 40]) ctx.fillRect(x, H - 12.5, 1.6, 1);
+    }
+    // garland swags with lights on the basin
+    const swag = (x0: number, x1: number, y: number, droop: number) => {
+      ctx.strokeStyle = '#2b8a3e';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y);
+      ctx.quadraticCurveTo((x0 + x1) / 2, y + droop, x1, y);
+      ctx.stroke();
+      const bulbs = ['#ff6b6b', '#ffd43b', '#74c0fc', '#8ce99a'];
+      for (let i = 1; i < 4; i++) {
+        const t = i / 4;
+        const bx = x0 + (x1 - x0) * t;
+        const by = y + droop * 2 * t * (1 - t);
+        ctx.fillStyle = bulbs[(i + Math.round(x0)) % 4];
+        ctx.beginPath();
+        ctx.arc(bx, by + 1.2, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    if (!broken) {
+      swag(3, 18, H - 8.5, 4);
+      swag(18, 34, H - 8.5, 4);
+      swag(34, W - 3, H - 8.5, 4);
+      // big red bow at the front
+      ctx.fillStyle = '#e03131';
+      ctx.beginPath();
+      ctx.ellipse(W / 2 - 3.5, H - 7, 3.5, 2.2, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(W / 2 + 3.5, H - 7, 3.5, 2.2, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(W / 2 - 3, H - 6, 2, 5);
+      ctx.fillRect(W / 2 + 1, H - 6, 2, 5);
+      ctx.fillStyle = '#c92a2a';
+      ctx.beginPath();
+      ctx.arc(W / 2, H - 7, 1.6, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       ctx.strokeStyle = '#343a40';
-      ctx.lineWidth = 0.5;
+      ctx.lineWidth = 0.7;
       ctx.beginPath();
-      ctx.moveTo(6, 10);
-      ctx.lineTo(9, 16);
-      ctx.moveTo(22, 11);
-      ctx.lineTo(20, 16);
+      ctx.moveTo(10, H - 12);
+      ctx.lineTo(14, H - 5);
+      ctx.lineTo(12, H);
+      ctx.moveTo(38, H - 11);
+      ctx.lineTo(35, H - 4);
+      ctx.moveTo(26, H - 9);
+      ctx.lineTo(27, H);
       ctx.stroke();
+      ctx.fillStyle = '#2b8a3e';
+      ctx.fillRect(5, H - 2.5, 9, 2);
+      ctx.fillRect(34, H - 2, 11, 2);
+    }
+    if (broken) {
+      // stump of the pedestal, rubble and a toppled tree
       ctx.fillStyle = '#ced4da';
-      ctx.fillRect(11, 7, 3, 3);
-      ctx.fillRect(17, 8, 2, 2);
+      ctx.fillRect(W / 2 - 2.5, H - 18, 5, 6);
+      ctx.fillRect(14, H - 15, 4, 3);
+      ctx.fillRect(33, H - 14, 3, 2);
+      ctx.fillStyle = '#2b8a3e';
+      ctx.beginPath();
+      ctx.moveTo(W - 4, H - 13);
+      ctx.lineTo(W - 18, H - 17);
+      ctx.lineTo(W - 18, H - 11);
+      ctx.fill();
+      return;
+    }
+    // pedestal and upper bowl
+    ctx.fillStyle = '#ced4da';
+    ctx.fillRect(W / 2 - 2.5, H - 26, 5, 14);
+    ctx.fillStyle = '#adb5bd';
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 12, H - 27);
+    ctx.lineTo(W / 2 + 12, H - 27);
+    ctx.lineTo(W / 2 + 7, H - 22);
+    ctx.lineTo(W / 2 - 7, H - 22);
+    ctx.fill();
+    ctx.fillStyle = '#4dabf7';
+    ctx.beginPath();
+    ctx.ellipse(W / 2, H - 27, 11.5, 1.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // water arcs from the upper bowl into the basin
+    ctx.strokeStyle = 'rgba(165,216,255,0.95)';
+    ctx.lineWidth = 1;
+    for (const d of [-1, 1]) {
+      for (const k of [0, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(W / 2 + d * 11, H - 27);
+        ctx.quadraticCurveTo(W / 2 + d * (16 + k * 3), H - 29, W / 2 + d * (17 + k * 4), H - 13);
+        ctx.stroke();
+      }
+    }
+    // little Christmas tree on top, with a star and baubles
+    ctx.fillStyle = '#2f9e44';
+    ctx.beginPath();
+    ctx.moveTo(W / 2, H - 42);
+    ctx.lineTo(W / 2 + 7, H - 28);
+    ctx.lineTo(W / 2 - 7, H - 28);
+    ctx.fill();
+    ctx.fillStyle = '#ffd43b';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 1.2 : 2.6;
+      const a2 = -Math.PI / 2 + (i * Math.PI) / 5;
+      ctx.lineTo(W / 2 + Math.cos(a2) * r, H - 42 + Math.sin(a2) * r);
+    }
+    ctx.fill();
+    for (const [x, y, c] of [[-3, 33, '#ff6b6b'], [2.5, 36, '#74c0fc'], [-1, 38, '#ffd43b'], [4, 31, '#f783ac']] as const) {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(W / 2 + x, H - 68 + y, 1, 0, Math.PI * 2);
+      ctx.fill();
     }
   };
-  makeTex(scene, 'prop_fountain', 30, 16, fountain(false), ART);
-  makeTex(scene, 'prop_fountain_broken', 30, 16, fountain(true), ART);
+  makeTex(scene, 'prop_fountain', 52, 44, fountain(false), ART);
+  makeTex(scene, 'prop_fountain_broken', 52, 44, fountain(true), ART);
   const wetsign = (broken: boolean) => ({ ctx }: { ctx: Ctx }) => {
     ctx.save();
     if (broken) {

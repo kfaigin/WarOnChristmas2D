@@ -127,7 +127,12 @@ export class Transit {
 
   private place(x: number, bottom: number): void {
     const p = this.scene.player;
-    for (let i = 0; i < 2; i++) p.body.reset(p.x + x - p.body.center.x, p.y + bottom - p.body.bottom);
+    const b = p.body;
+    // Body.reset() leaves body.center without the body offset until the next physics step, so work the offset out
+    // the way Arcade does: body.x = sprite.x + scaleX * (offset.x - displayOriginX).
+    const cx = p.scaleX * (b.offset.x - p.displayOriginX) + b.width / 2;
+    const by = p.scaleY * (b.offset.y - p.displayOriginY) + b.height;
+    b.reset(x - cx, bottom - by);
   }
 
   private setFree(on: boolean): void {
@@ -208,7 +213,8 @@ export class Transit {
     this.u += (belt + walk) * dt;
     p.facing = sx * this.travel;
     p.setFlipX(p.facing < 0);
-    p.play(walking ? 'p_run' : 'p_idle', true);
+    const pre = p.isMonkey ? 'm' : 'p';
+    p.play(walking ? `${pre}_run` : `${pre}_idle`, true);
     if (this.u >= 1 || this.u <= 0) {
       const top = this.u >= 1;
       this.esc = null;
@@ -226,7 +232,9 @@ export class Transit {
     const e = this.elev!;
     const p = this.scene.player;
     this.place(e.def.x, e.y - 2);
-    p.play('p_idle', true);
+    p.facing = 1;
+    p.setFlipX(false);
+    p.play(p.isMonkey ? 'm_idle' : 'p_idle', true);
     if (this.doorsOpen(e, time)) {
       this.showHint(e.def.x, e.y - 36, '◀ EXIT ▶');
       const dir = (c.right ? 1 : 0) - (c.left ? 1 : 0);
