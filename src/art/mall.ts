@@ -246,69 +246,195 @@ function foodCourt(ctx: Ctx, s: StoreDef): void {
   fitText(ctx, 'FOOD COURT', w / 2, 15.5, 110, 10, '"Fredoka", sans-serif');
 }
 
+/** Santa's arena: the North Pole at night, with the aurora, the striped pole and Santa's workshop. */
 function santaDisplay(ctx: Ctx, s: StoreDef): void {
   const { w, h } = s;
-  ctx.fillStyle = vgrad(ctx, 0, h, ['#1b2a4a', '#2c3e66', '#3b4f7d']);
-  ctx.fillRect(0, 0, w, h);
   const rnd = seeded(s.seed);
-  for (let i = 0; i < 60; i++) {
+  ctx.fillStyle = vgrad(ctx, 0, h, ['#0b1633', '#15305a', '#1f4a73', '#2d6a8a']);
+  ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) {
     ctx.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.6})`;
     ctx.beginPath();
-    ctx.arc(rnd() * w, rnd() * (h - 40), 0.4 + rnd() * 0.8, 0, Math.PI * 2);
+    ctx.arc(rnd() * w, rnd() * (h - 90), 0.4 + rnd() * 0.8, 0, Math.PI * 2);
     ctx.fill();
   }
-  // snowy stage
-  ctx.fillStyle = '#f1f3f5';
+  // aurora
+  ctx.lineCap = 'round';
+  for (const [y, c, lw] of [[34, 'rgba(99,230,190,0.22)', 16], [48, 'rgba(56,217,169,0.18)', 10], [26, 'rgba(177,151,252,0.14)', 8]] as const) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(-10, y + 10);
+    for (let x = 0; x <= w + 40; x += 40) ctx.quadraticCurveTo(x + 20, y - 14 + (x % 80 ? 8 : 0), x + 40, y + 6);
+    ctx.stroke();
+  }
+  // far snowy mountains
+  ctx.fillStyle = '#9fb7cf';
   ctx.beginPath();
-  ctx.moveTo(0, h - 10);
-  for (let x = 0; x <= w; x += 20) ctx.quadraticCurveTo(x + 10, h - 16, x + 20, h - 10);
+  ctx.moveTo(0, h - 60);
+  for (const [x, y] of [[40, h - 104], [90, h - 76], [150, h - 120], [220, h - 82], [300, h - 128], [370, h - 88], [430, h - 112], [w, h - 80]]) ctx.lineTo(x, y);
   ctx.lineTo(w, h);
   ctx.lineTo(0, h);
   ctx.fill();
-  // throne
-  const tx = w * 0.72;
+  ctx.fillStyle = '#e7f0f8';
+  for (const [x, y] of [[40, h - 104], [150, h - 120], [300, h - 128], [430, h - 112]]) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 12, y + 12);
+    ctx.lineTo(x - 12, y + 12);
+    ctx.fill();
+  }
+  // pines
+  const pine = (x: number, base: number, ht: number) => {
+    ctx.fillStyle = '#5c3d2e';
+    ctx.fillRect(x - 1.5, base - 6, 3, 6);
+    for (let k = 0; k < 3; k++) {
+      const y0 = base - 5 - k * ht * 0.28;
+      const hw = ht * (0.36 - k * 0.08);
+      ctx.fillStyle = '#1f6b3a';
+      ctx.beginPath();
+      ctx.moveTo(x, y0 - ht * 0.42);
+      ctx.lineTo(x + hw, y0);
+      ctx.lineTo(x - hw, y0);
+      ctx.fill();
+      ctx.fillStyle = '#f1f3f5';
+      ctx.fillRect(x - hw * 0.7, y0 - 1.5, hw * 1.4, 1.5);
+    }
+  };
+  for (const [x, ht] of [[20, 44], [110, 36], [135, 50], [400, 40], [470, 54], [488, 34]]) pine(x, h - 12, ht);
+  // Santa's workshop
+  const wx = 170;
+  const ww = 210;
+  const base = h - 12;
+  const top = base - 86;
+  ctx.fillStyle = '#8b3a2b';
+  ctx.fillRect(wx, top, ww, 86);
+  ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+  ctx.lineWidth = 0.6;
+  for (let y = top + 6; y < base; y += 6) {
+    ctx.beginPath();
+    ctx.moveTo(wx, y);
+    ctx.lineTo(wx + ww, y);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#5c2a1e';
+  for (const x of [wx, wx + ww / 2 - 3, wx + ww - 6]) ctx.fillRect(x, top, 6, 86);
+  // chimney and smoke
+  ctx.fillStyle = '#6b2c20';
+  ctx.fillRect(wx + ww - 50, top - 52, 16, 30);
+  ctx.fillStyle = '#f8f9fa';
+  ctx.fillRect(wx + ww - 52, top - 56, 20, 5);
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = `rgba(222,226,230,${0.5 - i * 0.1})`;
+    ctx.beginPath();
+    ctx.arc(wx + ww - 40 + i * 7, top - 64 - i * 9, 4 + i * 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // roof with a snow cap
   ctx.fillStyle = '#a61e4d';
-  ctx.fillRect(tx - 18, h - 70, 36, 60);
   ctx.beginPath();
-  ctx.arc(tx, h - 70, 18, Math.PI, 0);
+  ctx.moveTo(wx - 14, top + 2);
+  ctx.lineTo(wx + ww / 2, top - 46);
+  ctx.lineTo(wx + ww + 14, top + 2);
   ctx.fill();
+  ctx.fillStyle = '#f8f9fa';
+  ctx.beginPath();
+  ctx.moveTo(wx - 16, top + 2);
+  ctx.lineTo(wx + ww / 2, top - 50);
+  ctx.lineTo(wx + ww + 16, top + 2);
+  ctx.lineTo(wx + ww + 10, top + 6);
+  for (let x = wx + ww + 4; x > wx - 12; x -= 12) ctx.quadraticCurveTo(x - 6, top + 11, x - 12, top + 5);
+  ctx.lineTo(wx + ww / 2, top - 40);
+  ctx.closePath();
+  ctx.fill();
+  // icicles and lights along the eaves
+  ctx.fillStyle = 'rgba(208,235,255,0.9)';
+  for (let x = wx - 8; x < wx + ww + 8; x += 7) {
+    ctx.beginPath();
+    ctx.moveTo(x, top + 6);
+    ctx.lineTo(x + 2.4, top + 6);
+    ctx.lineTo(x + 1.2, top + 10 + (x % 3) * 2);
+    ctx.fill();
+  }
+  const bulbs = ['#ff6b6b', '#ffd43b', '#69db7c', '#74c0fc'];
+  for (let i = 0, x = wx - 6; x < wx + ww + 6; x += 9, i++) {
+    ctx.fillStyle = bulbs[i % 4];
+    ctx.beginPath();
+    ctx.arc(x, top + 7 + Math.sin(i) * 1.2, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // glowing windows
+  for (const x of [wx + 16, wx + 52, wx + ww - 80, wx + ww - 44]) {
+    ctx.fillStyle = 'rgba(255,212,59,0.25)';
+    ctx.fillRect(x - 3, top + 24, 34, 36);
+    ctx.fillStyle = '#ffd43b';
+    ctx.fillRect(x, top + 27, 28, 30);
+    ctx.fillStyle = '#f59f00';
+    ctx.fillRect(x, top + 47, 28, 10);
+    ctx.fillStyle = '#5c2a1e';
+    ctx.fillRect(x + 13, top + 27, 2, 30);
+    ctx.fillRect(x, top + 41, 28, 2);
+    ctx.fillStyle = '#f8f9fa';
+    ctx.fillRect(x - 2, top + 57, 32, 3);
+  }
+  // big door with a wreath
+  const dx = wx + ww / 2;
+  ctx.fillStyle = '#2b8a3e';
+  ctx.fillRect(dx - 17, base - 46, 34, 46);
+  ctx.beginPath();
+  ctx.arc(dx, base - 46, 17, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = '#1e6b30';
+  ctx.fillRect(dx - 1, base - 60, 2, 60);
+  ctx.strokeStyle = '#2f9e44';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(dx, base - 44, 7, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#e03131';
+  ctx.fillRect(dx - 3, base - 38, 6, 3);
   ctx.fillStyle = '#fcc419';
-  ctx.fillRect(tx - 20, h - 36, 40, 4);
-  ctx.fillRect(tx - 22, h - 60, 4, 50);
-  ctx.fillRect(tx + 18, h - 60, 4, 50);
-  // giant candy canes
-  for (const cx of [40, w * 0.45, w - 30]) {
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = '#fff';
-    ctx.beginPath();
-    ctx.moveTo(cx, h - 10);
-    ctx.lineTo(cx, h - 110);
-    ctx.arc(cx + 10, h - 110, 10, Math.PI, 0);
-    ctx.stroke();
-    ctx.strokeStyle = '#e03131';
-    ctx.lineWidth = 6;
-    ctx.setLineDash([4, 5]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  // photo queue rope line
-  ctx.strokeStyle = '#862e9c';
-  ctx.lineWidth = 1.5;
-  for (let x = 20; x < w * 0.5; x += 40) {
-    ctx.fillStyle = '#fcc419';
-    ctx.fillRect(x - 1, h - 24, 2, 14);
-    ctx.beginPath();
-    ctx.moveTo(x, h - 22);
-    ctx.quadraticCurveTo(x + 20, h - 14, x + 40, h - 22);
-    ctx.stroke();
-  }
+  ctx.fillRect(dx + 8, base - 22, 2, 4);
+  ctx.fillRect(dx - 10, base - 22, 2, 4);
+  // sign
+  ctx.fillStyle = '#5c2a1e';
+  ctx.fillRect(dx - 56, top + 4, 112, 16);
+  ctx.fillStyle = '#fff3bf';
+  ctx.fillRect(dx - 54, top + 6, 108, 12);
   ctx.fillStyle = '#c92a2a';
-  ctx.fillRect(w / 2 - 70, 14, 140, 18);
-  ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  fitText(ctx, 'MEET SANTA! PHOTOS $49.99', w / 2, 23.5, 130, 10, '"Fredoka", sans-serif');
+  fitText(ctx, "SANTA'S WORKSHOP", dx, top + 12.5, 100, 9, '"Fredoka", sans-serif');
+  // the North Pole
+  const px = 70;
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(px, base);
+  ctx.lineTo(px, base - 118);
+  ctx.stroke();
+  ctx.strokeStyle = '#e03131';
+  ctx.setLineDash([5, 5]);
+  ctx.lineDashOffset = 0;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#fcc419';
+  ctx.beginPath();
+  ctx.arc(px, base - 122, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#5c3d2e';
+  ctx.fillRect(px + 4, base - 92, 48, 14);
+  ctx.fillStyle = '#fff';
+  fitText(ctx, 'NORTH POLE', px + 28, base - 84.5, 44, 7, '"Fredoka", sans-serif');
+  // snow ground with drifts
+  ctx.fillStyle = '#f1f3f5';
+  ctx.beginPath();
+  ctx.moveTo(0, h - 12);
+  for (let x = 0; x <= w; x += 24) ctx.quadraticCurveTo(x + 12, h - 19, x + 24, h - 12);
+  ctx.lineTo(w, h);
+  ctx.lineTo(0, h);
+  ctx.fill();
 }
 
 /** Tiles, storefronts, the mall backdrop, and the code-drawn mall props and checkpoint maps. */
@@ -320,6 +446,25 @@ export function generateMallArt(scene: Phaser.Scene, L: LevelDef): void {
     ctx.fillRect(0, 0, 8, 8);
     ctx.fillRect(8, 8, 8, 8);
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(0, 0, 16, 1);
+  }, SCENERY_RES);
+  makeTex(scene, 'tile_candy', 16, 6, ({ ctx }) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 16, 6);
+    ctx.fillStyle = '#e03131';
+    for (const x0 of [-6, 2, 10]) {
+      ctx.beginPath();
+      ctx.moveTo(x0, 6);
+      ctx.lineTo(x0 + 4, 6);
+      ctx.lineTo(x0 + 10, 0);
+      ctx.lineTo(x0 + 6, 0);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillRect(0, 1, 16, 0.8);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.fillRect(0, 5.2, 16, 0.8);
+    ctx.fillStyle = '#f8f9fa';
     ctx.fillRect(0, 0, 16, 1);
   }, SCENERY_RES);
   makeTex(scene, 'tile_mallbase', 16, 16, ({ ctx }) => {
